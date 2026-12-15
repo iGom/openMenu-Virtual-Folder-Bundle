@@ -2,23 +2,29 @@ using System;
 using System.Collections.Generic;
 using System.Collections.Specialized;
 using System.ComponentModel;
-using GDMENUCardManager.Core;
 
-namespace GDMENUCardManager
+namespace GDMENUCardManager.Core
 {
-    // Used only by the grid's ListCollectionView. Equal keys keep the current card order.
-    internal sealed class GameViewComparer : Comparer<GdItem>
+    // One display key. Equal keys keep the current card order in either direction.
+    public sealed class GameViewComparer : Comparer<GdItem>
     {
-        private readonly string _member;
-        private readonly bool _descending;
+        public string Member { get; }
+        public ListSortDirection Direction { get; }
         private readonly Dictionary<GdItem, int> _positions = new();
 
         public GameViewComparer(IList<GdItem> source, string member, ListSortDirection direction)
         {
-            _member = member;
-            _descending = direction == ListSortDirection.Descending;
+            Member = member;
+            Direction = direction;
             UpdatePositions(source);
         }
+
+        public static ListSortDirection? NextDirection(ListSortDirection? current) => current switch
+        {
+            null => ListSortDirection.Ascending,
+            ListSortDirection.Ascending => ListSortDirection.Descending,
+            _ => null
+        };
 
         public void UpdatePositions(IList<GdItem> source, NotifyCollectionChangedEventArgs change = null)
         {
@@ -39,7 +45,7 @@ namespace GDMENUCardManager
                 return xMenu ? -1 : 1;
 
             int result;
-            if (_member == nameof(GdItem.SdNumber))
+            if (Member == nameof(GdItem.SdNumber))
             {
                 if ((x.SdNumber == 0) != (y.SdNumber == 0))
                     return x.SdNumber == 0 ? 1 : -1;
@@ -47,8 +53,8 @@ namespace GDMENUCardManager
             }
             else
             {
-                string left = _member == nameof(GdItem.Folder) ? x.Folder : x.Name;
-                string right = _member == nameof(GdItem.Folder) ? y.Folder : y.Name;
+                string left = Member == nameof(GdItem.Folder) ? x.Folder : x.Name;
+                string right = Member == nameof(GdItem.Folder) ? y.Folder : y.Name;
                 bool leftEmpty = string.IsNullOrWhiteSpace(left);
                 bool rightEmpty = string.IsNullOrWhiteSpace(right);
                 if (leftEmpty != rightEmpty)
@@ -58,7 +64,7 @@ namespace GDMENUCardManager
 
             if (result == 0)
                 return _positions[x].CompareTo(_positions[y]);
-            return _descending ? -result : result;
+            return Direction == ListSortDirection.Descending ? -result : result;
         }
     }
 }

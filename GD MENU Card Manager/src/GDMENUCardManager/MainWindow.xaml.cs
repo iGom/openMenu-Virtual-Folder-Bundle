@@ -452,13 +452,7 @@ namespace GDMENUCardManager
         private void DataGrid_Sorting(object sender, DataGridSortingEventArgs e)
         {
             e.Handled = true;
-            ListSortDirection? direction = e.Column.SortDirection switch
-            {
-                null => ListSortDirection.Ascending,
-                ListSortDirection.Ascending => ListSortDirection.Descending,
-                _ => null
-            };
-            ApplyViewSort(e.Column, direction);
+            ApplyViewSort(e.Column, GameViewComparer.NextDirection(e.Column.SortDirection));
         }
 
         private void ApplyViewSort(DataGridColumn column, ListSortDirection? direction)
