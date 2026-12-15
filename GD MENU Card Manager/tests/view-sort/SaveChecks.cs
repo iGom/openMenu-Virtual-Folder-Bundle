@@ -1,0 +1,117 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Threading;
+using System.Threading.Tasks;
+using GDMENUCardManager.Core;
+using GDMENUCardManager.Core.Interface;
+
+// Only approve the normal save prompt for the generated test directory.
+// Any unexpected request (including a delete confirmation) fails the check.
+public class SavePrompts : DispatchProxy
+{
+    public string Root { get; set; }
+
+    protected override object Invoke(MethodInfo method, object[] args)
+    {
+        if (method.Name == nameof(IDependencyManager.ShowYesNoDialog) && Root == Manager.sdPath &&
+            (string)args[1] == $"Save changes to \"{Root}\" drive?")
+            return new ValueTask<bool>(true);
+        throw new InvalidOperationException($"Unexpected save prompt: {method.Name} {string.Join(" ", args)}");
+    }
+}
+
+internal static partial class ViewSortChecks
+{
+    private static void CheckSave()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "view-sort-" + Guid.NewGuid().ToString("N"));
+        var dependencies = Helper.DependencyManager;
+        var prompts = DispatchProxy.Create<IDependencyManager, SavePrompts>();
+        try
+        {
+            Directory.CreateDirectory(root);
+            Helper.DependencyManager = prompts;
+            Manager.debugEnabled = true;
+            Card.EnableLockCheck = false;
+            Card.EnableFatSort = false;
+            var control = SaveCopy(Path.Combine(root, "control"), false);
+            var sorted = SaveCopy(Path.Combine(root, "sorted"), true);
+            Check(control.SequenceEqual(sorted), "The visible sort changed the saved files");
+            Console.WriteLine("PASS S01-13 two Manager.Save calls, menu text, disc list, numbered folders and sidecars");
+        }
+        finally
+        {
+            Manager.sdPath = null;
+            Manager.debugEnabled = false;
+            Helper.DependencyManager = dependencies;
+            if (Directory.Exists(root))
+                Directory.Delete(root, true);
+        }
+    }
+
+    private static List<string> SaveCopy(string path, bool sorted)
+    {
+        Directory.CreateDirectory(path);
+        Manager.sdPath = path;
+        ((SavePrompts)Helper.DependencyManager).Root = path;
+        File.WriteAllText(Path.Combine(path, "GDEMU.INI"), "image_tests = 0");
+        Card.ItemList.Clear();
+        Card.UndoManager.Clear();
+        // Simulate a card before its first menu is generated. The game files
+        // are identity markers. All disc metadata is already loaded.
+        var games = new[]
+        {
+            Game(2, "Zulu", "Arcade", "ZZ20", "2/2", 4, "J"),
+            Game(10, "Alpha", "RPG", "AA10", "1/1", 4, "U"),
+            Game(100, "Bravo", "Arcade", "BB40", "1/2", 4, "E")
+        };
+        foreach (var game in games)
+        {
+            game.FullFolderPath = Path.Combine(path, game.SdNumber.ToString("00"));
+            Directory.CreateDirectory(game.FullFolderPath);
+            game.ImageFiles.Add("disc.cdi");
+            File.WriteAllText(Path.Combine(game.FullFolderPath, game.ImageFile), game.ProductNumber);
+            Card.ItemList.Add(game);
+        }
+
+        Expect(2, 10, 100);
+        if (sorted)
+        {
+            Sort(nameof(GdItem.Name));
+            Expect(10, 100, 2);
+        }
+
+        var saving = Card.Save(Path.GetDirectoryName(path));
+        while (!saving.IsCompleted)
+        {
+            Pump();
+            Thread.Sleep(5);
+        }
+        Check(saving.GetAwaiter().GetResult(), "Save was cancelled");
+        Pump();
+        Check(Card.ItemList[0].IsMenuItem && Card.ItemList.Skip(1).SequenceEqual(games), "Saved source order");
+        Check(Card.ItemList.Select(x => x.SdNumber).SequenceEqual(new[] { 1, 2, 3, 4 }), "Saved SD numbers");
+        if (sorted)
+            Expect(1, 3, 4, 2);
+        else
+            Expect(1, 2, 3, 4);
+
+        var menu = File.ReadAllText(Path.Combine(path, "MENU_DEBUG.TXT"));
+        var result = new List<string> { menu, File.ReadAllText(Path.Combine(path, "DISCLIST.TXT")) };
+        for (int i = 0; i < games.Length; i++)
+        {
+            var number = (i + 2).ToString("00");
+            var game = games[i];
+            Check(menu.Contains($"{number}.name={game.Name}") &&
+                menu.Contains($"{number}.disc={game.Disc}") &&
+                menu.Contains($"{number}.product={game.ProductNumber}"), $"Wrong menu entry {number}");
+            foreach (string file in new[] { "disc.cdi", "name.txt", "serial.txt", "disc.txt", "folder.txt" })
+                result.Add(File.ReadAllText(Path.Combine(path, number, file)));
+            Check(result[^5] == game.ProductNumber, $"Wrong image marker in {number}");
+        }
+        return result;
+    }
+}
