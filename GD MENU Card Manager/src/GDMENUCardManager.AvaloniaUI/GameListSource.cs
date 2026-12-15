@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.ComponentModel;
+using System.Linq;
 using Avalonia.Collections;
 using Avalonia.Threading;
 using GDMENUCardManager.Core;
@@ -20,6 +21,7 @@ namespace GDMENUCardManager
         private bool _disposed;
 
         public DataGridCollectionView View { get; }
+        public GameViewComparer Sort { get; private set; }
         public event NotifyCollectionChangedEventHandler CollectionChanged;
         public event Action FilterEmptied;
 
@@ -30,6 +32,42 @@ namespace GDMENUCardManager
             _items.CollectionChanged += ItemsChanged;
             foreach (var item in items)
                 Track(item);
+        }
+
+        // Expose the actual path/direction to the native header arrows. The
+        // comparer already handles descending keys without reversing menu/ties.
+        private sealed class GameSortDescription : DataGridSortDescription
+        {
+            public override string PropertyPath { get; }
+            public override ListSortDirection Direction { get; }
+            public override IComparer<object> Comparer { get; }
+
+            public GameSortDescription(GameViewComparer sort)
+            {
+                PropertyPath = sort.Member;
+                Direction = sort.Direction;
+                Comparer = System.Collections.Generic.Comparer<object>.Create(
+                    (x, y) => sort.Compare((GdItem)x, (GdItem)y));
+            }
+        }
+
+        public void ToggleSort(string member)
+        {
+            var direction = GameViewComparer.NextDirection(Sort?.Member == member ? Sort.Direction : null);
+            SetSort(direction.HasValue ? new GameViewComparer(_items, member, direction.Value) : null);
+        }
+
+        public void ClearSort() => SetSort(null);
+
+        private void SetSort(GameViewComparer sort)
+        {
+            using (View.DeferRefresh())
+            {
+                Sort = sort;
+                View.SortDescriptions.Clear();
+                if (sort != null)
+                    View.SortDescriptions.Add(new GameSortDescription(sort));
+            }
         }
 
         public IEnumerator<GdItem> GetEnumerator() => _items.GetEnumerator();
@@ -67,7 +105,8 @@ namespace GDMENUCardManager
                         Track(item);
             }
 
-            if (View.Filter != null || e.Action == NotifyCollectionChangedAction.Move)
+            Sort?.UpdatePositions(_items, e);
+            if (_pending || Sort != null || View.Filter != null || e.Action == NotifyCollectionChangedAction.Move)
                 QueueRefresh();
             else
                 CollectionChanged?.Invoke(this, e);
@@ -75,7 +114,9 @@ namespace GDMENUCardManager
 
         private void ItemChanged(object sender, PropertyChangedEventArgs e)
         {
-            if (View.Filter != null && e.PropertyName is nameof(GdItem.Name) or nameof(GdItem.ProductNumber))
+            bool affectsFilter = View.Filter != null &&
+                e.PropertyName is nameof(GdItem.Name) or nameof(GdItem.ProductNumber);
+            if (affectsFilter || Sort?.LiveProperties.Contains(e.PropertyName) == true)
                 QueueRefresh();
         }
 

@@ -144,7 +144,8 @@ namespace GDMENUCardManager
             }
         }
         public bool IsNotFilterActive => !IsFilterActive;
-        public bool CanReorder => !IsBusy && !IsFilterActive && _games?.View.SortDescriptions.Count == 0;
+        public bool IsViewSorted => _games?.Sort != null;
+        public bool CanReorder => !IsBusy && !IsFilterActive && !IsViewSorted;
 
         private readonly GameListSource _games;
 
@@ -709,6 +710,35 @@ namespace GDMENUCardManager
             }
         }
 
+        private void DataGrid_Sorting(object sender, DataGridColumnEventArgs e)
+        {
+            e.Handled = true;
+            if (!IsBusy && e.Column.IsVisible && e.Column.CanUserSort)
+                ApplyViewSort(e.Column.SortMemberPath);
+        }
+
+        private void ApplyViewSort(string member)
+        {
+            var selected = dg1.SelectedItems.Cast<GdItem>().ToHashSet();
+            if (member == null)
+                _games.ClearSort();
+            else
+                _games.ToggleSort(member);
+
+            // Keep multi-selection by row identity even if changing currency
+            // caused the grid to select a different row on a view reset.
+            if (!selected.SetEquals(dg1.SelectedItems.Cast<GdItem>()))
+            {
+                dg1.SelectedItems.Clear();
+                foreach (GdItem item in _games.View)
+                    if (selected.Contains(item))
+                        dg1.SelectedItems.Add(item);
+            }
+
+            RaisePropertyChanged(nameof(IsViewSorted));
+            RaisePropertyChanged(nameof(CanReorder));
+        }
+
         private void UpdateFolderColumnVisibility()
         {
             if (dg1?.Columns == null)
@@ -730,6 +760,14 @@ namespace GDMENUCardManager
                     discColumn = discTemplateCol;
                 else if (col.Header?.ToString() == "Artwork")
                     artColumn = col;
+            }
+
+            if (MenuKindSelected != MenuKind.openMenu && IsViewSorted &&
+                new[] { folderColumn, typeColumn, artColumn }.Any(col => col?.SortMemberPath == _games.Sort.Member))
+            {
+                if (!dg1.CommitEdit())
+                    dg1.CancelEdit();
+                ApplyViewSort(null);
             }
 
             if (folderColumn != null)
