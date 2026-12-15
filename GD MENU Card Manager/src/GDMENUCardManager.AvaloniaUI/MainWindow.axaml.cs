@@ -41,7 +41,12 @@ namespace GDMENUCardManager
         public bool IsBusy
         {
             get { return _IsBusy; }
-            private set { _IsBusy = value; RaisePropertyChanged(); }
+            private set
+            {
+                _IsBusy = value;
+                RaisePropertyChanged();
+                RaisePropertyChanged(nameof(CanReorder));
+            }
         }
 
         private DriveInfo _DriveInfo;
@@ -130,9 +135,16 @@ namespace GDMENUCardManager
         public bool IsFilterActive
         {
             get { return _IsFilterActive; }
-            set { _IsFilterActive = value; RaisePropertyChanged(); RaisePropertyChanged(nameof(IsNotFilterActive)); }
+            set
+            {
+                _IsFilterActive = value;
+                RaisePropertyChanged();
+                RaisePropertyChanged(nameof(IsNotFilterActive));
+                RaisePropertyChanged(nameof(CanReorder));
+            }
         }
         public bool IsNotFilterActive => !IsFilterActive;
+        public bool CanReorder => !IsBusy && !IsFilterActive && dg1?.CollectionView?.SortDescriptions.Count == 0;
 
         private string _activeFilterText;
 
@@ -581,12 +593,12 @@ namespace GDMENUCardManager
         // Selection sort needs two or more rows that sit next to each other in the grid
         private void UpdateSortSelectionMenuItems(ContextMenu menu, IEnumerable<GdItem> selectedItems)
         {
-            var shownItems = (System.Collections.IList)dg1.ItemsSource;
+            var shownItems = Manager.ItemList;
             var selected = new HashSet<GdItem>(selectedItems.Where(x => x.SdNumber != 1));
             int first = -1, last = -1;
             for (int i = 0; i < shownItems.Count; i++)
             {
-                if (shownItems[i] is GdItem row && selected.Contains(row))
+                if (selected.Contains(shownItems[i]))
                 {
                     if (first < 0)
                         first = i;
@@ -605,7 +617,7 @@ namespace GDMENUCardManager
             if (sortTitleItem != null)
             {
                 sortTitleItem.IsVisible = canSortSelection;
-                sortTitleItem.IsEnabled = !IsFilterActive;
+                sortTitleItem.IsEnabled = CanReorder;
             }
 
             var sortFolderItem = menu.Items.OfType<MenuItem>()
@@ -613,7 +625,7 @@ namespace GDMENUCardManager
             if (sortFolderItem != null)
             {
                 sortFolderItem.IsVisible = canSortSelection && MenuKindSelected == MenuKind.openMenu;
-                sortFolderItem.IsEnabled = !IsFilterActive;
+                sortFolderItem.IsEnabled = CanReorder;
             }
         }
 
@@ -643,7 +655,7 @@ namespace GDMENUCardManager
                 return;
             }
 
-            if (IsBusy || IsFilterActive || Manager.sdPath == null || _editingItem != null)
+            if (!CanReorder || Manager.sdPath == null || _editingItem != null)
                 return;
 
             var current = e.GetPosition(this);
@@ -1957,9 +1969,7 @@ namespace GDMENUCardManager
             int pending = _pendingDropIndex;
             _pendingDropIndex = -1;
 
-            if (IsFilterActive)
-                return;
-            if (Manager.sdPath == null)
+            if (!CanReorder || Manager.sdPath == null)
                 return;
 
             if (_rowDragItems != null && e.DataTransfer.Contains(RowDragFormat))
@@ -2133,7 +2143,7 @@ namespace GDMENUCardManager
             bool isFileDrag = e.DataTransfer.Contains(DataFormat.File);
             bool isRowDrag = _rowDragItems != null && e.DataTransfer.Contains(RowDragFormat);
 
-            if (IsBusy || IsFilterActive || Manager.sdPath == null || (!isFileDrag && !isRowDrag))
+            if (!CanReorder || Manager.sdPath == null || (!isFileDrag && !isRowDrag))
             {
                 _dragScrollTimer.Stop();
                 _pendingDropIndex = -1;
@@ -2177,7 +2187,7 @@ namespace GDMENUCardManager
 
         private int GetDragScrollDirection()
         {
-            if (IsBusy || IsFilterActive || Manager.sdPath == null || !IsVisible ||
+            if (!CanReorder || Manager.sdPath == null || !IsVisible ||
                 dg1 == null || !dg1.IsVisible)
                 return 0;
 
@@ -3158,7 +3168,8 @@ namespace GDMENUCardManager
 
         private async void SortSelectedRows(bool byFolder)
         {
-            dg1.CommitEdit();
+            if (!CanReorder || !dg1.CommitEdit())
+                return;
 
             var selectedItems = dg1.SelectedItems.Cast<GdItem>().Where(x => x.SdNumber != 1).ToList();
 
@@ -3460,17 +3471,23 @@ namespace GDMENUCardManager
             }
         }
 
+        private GdItem[] SelectedInSourceOrder()
+        {
+            var selected = dg1.SelectedItems.Cast<GdItem>().ToHashSet();
+            return Manager.ItemList.Where(selected.Contains).ToArray();
+        }
+
         private void ButtonMoveUp_Click(object sender, RoutedEventArgs e)
         {
-            if (IsFilterActive)
+            if (!CanReorder)
                 return;
-            var selectedItems = dg1.SelectedItems.Cast<GdItem>().ToArray();
+            var selectedItems = SelectedInSourceOrder();
 
             if (!selectedItems.Any())
                 return;
 
             // Don't allow moving menu items
-            if (selectedItems.Any(item => item.Ip?.Name == "GDMENU" || item.Ip?.Name == "openMenu"))
+            if (selectedItems.Any(IsMenuEntry))
                 return;
 
             int moveTo = Manager.ItemList.IndexOf(selectedItems.First()) - 1;
@@ -3502,15 +3519,15 @@ namespace GDMENUCardManager
 
         private void ButtonMoveDown_Click(object sender, RoutedEventArgs e)
         {
-            if (IsFilterActive)
+            if (!CanReorder)
                 return;
-            var selectedItems = dg1.SelectedItems.Cast<GdItem>().ToArray();
+            var selectedItems = SelectedInSourceOrder();
 
             if (!selectedItems.Any())
                 return;
 
             // Don't allow moving menu items
-            if (selectedItems.Any(item => item.Ip?.Name == "GDMENU" || item.Ip?.Name == "openMenu"))
+            if (selectedItems.Any(IsMenuEntry))
                 return;
 
             int moveTo = Manager.ItemList.IndexOf(selectedItems.Last()) - selectedItems.Length + 2;
@@ -3614,8 +3631,6 @@ namespace GDMENUCardManager
 
             var filteredItems = Manager.ItemList.Where(item => FilterInItem(item, filterText)).ToList();
             dg1.ItemsSource = filteredItems;
-
-            DragDrop.SetAllowDrop(this, false);
         }
 
         private void ClearFilterFromGrid()
@@ -3625,8 +3640,6 @@ namespace GDMENUCardManager
             _activeFilterText = null;
             Filter = null;
             IsFilterActive = false;
-
-            DragDrop.SetAllowDrop(this, !IsBusy);
         }
 
         private async void ButtonFilter_Click(object sender, RoutedEventArgs e)
