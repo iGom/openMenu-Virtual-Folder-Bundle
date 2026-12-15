@@ -12,6 +12,17 @@ permissions:
 
 jobs:
   build:
+    name: ${{ matrix.ui }} • win-x64
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - ui: Avalonia
+            project: GDMENUCardManager.AvaloniaUI
+            framework: net8.0
+          - ui: WPF
+            project: GDMENUCardManager
+            framework: net6.0-windows
     runs-on: windows-latest
     timeout-minutes: 15
     defaults:
@@ -24,15 +35,35 @@ jobs:
           lfs: true
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
-          dotnet-version: 8.0.4xx
+          dotnet-version: |
+            6.0.x
+            8.0.4xx
       - run: dotnet --version
-      - name: Build WPF
-        run: dotnet publish src/GDMENUCardManager/GDMENUCardManager.csproj -c Release -r win-x64 --self-contained false -o publish
+      - name: Publish ${{ matrix.ui }}
+        run: dotnet publish src/${{ matrix.project }}/${{ matrix.project }}.csproj -c Release -r win-x64 --self-contained false -o publish
+      - name: Test view order, history and two isolated saves
+        shell: pwsh
+        run: |
+          $framework = '${{ matrix.framework }}'
+          $out = "tests/view-sort/bin/Release/$framework"
+          dotnet build tests/view-sort/ViewSortChecks.csproj -f $framework -c Release
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (!(Test-Path "$out/tools/openMenu/IP.BIN")) {
+            Copy-Item src/GDMENUCardManager.Core/tools -Destination "$out/tools" -Recurse -Force
+          }
+          dotnet "$out/ViewSortChecks.dll"
       - name: Include menu resources and the matching upstream CUE converter
         shell: pwsh
         run: |
           Copy-Item LICENSE, README.md -Destination publish
           Copy-Item src/GDMENUCardManager.Core/tools/* -Destination publish/tools -Recurse -Force
+          foreach ($file in 'DEFAULTS.INI', 'BGM.ADP') {
+            $path = "publish/tools/openMenu/menu_data/$file"
+            if (Test-Path $path) { Remove-Item -LiteralPath $path }
+          }
+          if ((Get-Item publish/tools/openMenu/menu_data/BOX.DAT).Length -lt 1024) {
+            throw 'Missing Git LFS menu data'
+          }
           # build-win-x64-only.bat expects this helper outside the source tree.
           $zip = Join-Path $env:RUNNER_TEMP 'upstream.zip'
           Invoke-WebRequest -Uri 'https://github.com/DerekPascarella/openMenu-Virtual-Folder-Bundle/releases/download/1.7.2-ateam/GDMENUCardManager.v1.7.2-ateam-win-x64.zip' -OutFile $zip
@@ -47,11 +78,9 @@ jobs:
             $archive.Dispose()
           }
           $short = $env:GITHUB_SHA.Substring(0, 7)
-          "PACKAGE=GDMENUCardManager-Stage01A-WPF-win-x64-$short" >> $env:GITHUB_ENV
+          "PACKAGE=GDMENUCardManager-Stage01B-${{ matrix.ui }}-win-x64-$short" >> $env:GITHUB_ENV
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ env.PACKAGE }}
           path: GD MENU Card Manager/publish/
           if-no-files-found: error
-      - name: Build unchanged Avalonia client
-        run: dotnet build src/GDMENUCardManager.AvaloniaUI/GDMENUCardManager.AvaloniaUI.csproj -c Release
