@@ -144,9 +144,9 @@ namespace GDMENUCardManager
             }
         }
         public bool IsNotFilterActive => !IsFilterActive;
-        public bool CanReorder => !IsBusy && !IsFilterActive && dg1?.CollectionView?.SortDescriptions.Count == 0;
+        public bool CanReorder => !IsBusy && !IsFilterActive && _games?.View.SortDescriptions.Count == 0;
 
-        private string _activeFilterText;
+        private readonly GameListSource _games;
 
         public bool IsArtworkEnabled
         {
@@ -382,6 +382,11 @@ namespace GDMENUCardManager
             this.Closing += MainWindow_Closing;
             this.PropertyChanged += MainWindow_PropertyChanged;
             this.KeyDown += MainWindow_KeyDown;
+            _games = new GameListSource(Manager.ItemList);
+            dg1.ItemsSource = _games.View;
+            _games.FilterEmptied += ClearFilterFromGrid;
+            dg1.RowEditEnded += (_, _) => Avalonia.Threading.Dispatcher.UIThread.Post(_games.Flush);
+            Closed += (_, _) => _games.Dispose();
             Manager.ItemList.CollectionChanged += ItemList_CollectionChanged;
             Manager.MenuKindChanged += Manager_MenuKindChanged;
 
@@ -1288,16 +1293,6 @@ namespace GDMENUCardManager
         {
             updateTotalSize();
             UpdateSearchMatches();
-
-            // If filter is active, refresh the filtered view (e.g., after undo re-inserts items)
-            if (IsFilterActive && _activeFilterText != null)
-            {
-                var filteredItems = Manager.ItemList.Where(item => FilterInItem(item, _activeFilterText)).ToList();
-                if (filteredItems.Count == 0)
-                    ClearFilterFromGrid();
-                else
-                    dg1.ItemsSource = filteredItems;
-            }
         }
 
         private void MainWindow_Closing(object sender, CancelEventArgs e)
@@ -3315,7 +3310,7 @@ namespace GDMENUCardManager
             if (e.Key == Key.Delete && !(e.Source is TextBox or ComboBox or ComboBoxItem))
             {
                 List<GdItem> toRemove = new List<GdItem>();
-                foreach (GdItem item in dg1.SelectedItems)
+                foreach (var item in dg1.SelectedItems.Cast<GdItem>().ToArray())
                 {
                     if (item.SdNumber == 1)
                     {
@@ -3347,22 +3342,6 @@ namespace GDMENUCardManager
                         Manager.ItemList.Remove(item);
 
                     Manager.UndoManager.RecordChange(undoOp);
-
-                    if (IsFilterActive)
-                    {
-                        var filteredItems = Manager.ItemList.Where(item => FilterInItem(item, _activeFilterText)).ToList();
-                        if (filteredItems.Count == 0)
-                        {
-                            await MessageBoxManager.GetMessageBoxStandard("Information",
-                                "Nothing to show for the currently applied filter.",
-                                icon: MsBox.Avalonia.Enums.Icon.None, windowStartupLocation: WindowStartupLocation.CenterOwner).ShowWindowDialogAsync(this);
-                            ClearFilterFromGrid();
-                        }
-                        else
-                        {
-                            dg1.ItemsSource = filteredItems;
-                        }
-                    }
                 }
 
                 e.Handled = true;
@@ -3436,7 +3415,7 @@ namespace GDMENUCardManager
             }
         }
 
-        private async void ButtonRemoveGame_Click(object sender, RoutedEventArgs e)
+        private void ButtonRemoveGame_Click(object sender, RoutedEventArgs e)
         {
             var selectedItems = dg1.SelectedItems.Cast<GdItem>().ToArray();
             if (selectedItems.Length == 0)
@@ -3453,22 +3432,6 @@ namespace GDMENUCardManager
                 Manager.ItemList.Remove(item);
 
             Manager.UndoManager.RecordChange(undoOp);
-
-            if (IsFilterActive)
-            {
-                var filteredItems = Manager.ItemList.Where(item => FilterInItem(item, _activeFilterText)).ToList();
-                if (filteredItems.Count == 0)
-                {
-                    await MessageBoxManager.GetMessageBoxStandard("Information",
-                        "Nothing to show for the currently applied filter.",
-                        icon: MsBox.Avalonia.Enums.Icon.None, windowStartupLocation: WindowStartupLocation.CenterOwner).ShowWindowDialogAsync(this);
-                    ClearFilterFromGrid();
-                }
-                else
-                {
-                    dg1.ItemsSource = filteredItems;
-                }
-            }
         }
 
         private GdItem[] SelectedInSourceOrder()
@@ -3574,37 +3537,26 @@ namespace GDMENUCardManager
             {
                 IsBusy = true;
                 await Manager.LoadIpAll();
-                IsBusy = false;
             }
-            catch (ProgressWindowClosedException)
+            catch (ProgressWindowClosedException) { return; }
+            finally { IsBusy = false; }
+
+            _games.Flush();
+            var rows = _games.View;
+            int start = rows.IndexOf(dg1.SelectedItem);
+            for (int offset = 1; offset <= rows.Count; offset++)
             {
-
-            }
-
-            if (dg1.SelectedIndex == -1 || !searchInGrid(dg1.SelectedIndex))
-            {
-                if (!searchInGrid(0))
-                    await MessageBoxManager.GetMessageBoxStandard("Information", "No matches found.",
-                        icon: MsBox.Avalonia.Enums.Icon.None, windowStartupLocation: WindowStartupLocation.CenterOwner).ShowWindowDialogAsync(this);
-            }
-        }
-
-        private bool searchInGrid(int start)
-        {
-            var visibleItems = (dg1.ItemsSource as System.Collections.IEnumerable)?.Cast<GdItem>().ToList()
-                               ?? Manager.ItemList.ToList();
-
-            for (int i = start; i < visibleItems.Count; i++)
-            {
-                var item = visibleItems[i];
-                if (dg1.SelectedItem != item && Manager.SearchInItem(item, Filter))
+                var item = (GdItem)rows.GetItemAt((start + offset) % rows.Count);
+                if (Manager.SearchInItem(item, Filter))
                 {
                     dg1.SelectedItem = item;
                     dg1.ScrollIntoView(item, null);
-                    return true;
+                    return;
                 }
             }
-            return false;
+
+            await MessageBoxManager.GetMessageBoxStandard("Information", "No matches found.",
+                icon: MsBox.Avalonia.Enums.Icon.None, windowStartupLocation: WindowStartupLocation.CenterOwner).ShowWindowDialogAsync(this);
         }
 
         private bool FilterInItem(GdItem item, string text)
@@ -3623,21 +3575,21 @@ namespace GDMENUCardManager
                 item.IsMatch = text.Length > 0 && FilterInItem(item, text);
         }
 
-        private void ApplyFilterToGrid(string filterText)
+        private bool ApplyFilterToGrid(string filterText)
         {
-            _activeFilterText = filterText;
+            if (!dg1.CommitEdit())
+                return false;
+            _games.View.Filter = row => FilterInItem((GdItem)row, filterText);
             Filter = filterText;
             IsFilterActive = true;
-
-            var filteredItems = Manager.ItemList.Where(item => FilterInItem(item, filterText)).ToList();
-            dg1.ItemsSource = filteredItems;
+            return true;
         }
 
         private void ClearFilterFromGrid()
         {
-            dg1.ItemsSource = Manager.ItemList;
-
-            _activeFilterText = null;
+            if (!dg1.CommitEdit())
+                return;
+            _games.View.Filter = null;
             Filter = null;
             IsFilterActive = false;
         }
@@ -3653,9 +3605,9 @@ namespace GDMENUCardManager
             {
                 IsBusy = true;
                 await Manager.LoadIpAll();
-                IsBusy = false;
             }
-            catch (ProgressWindowClosedException) { }
+            catch (ProgressWindowClosedException) { return; }
+            finally { IsBusy = false; }
 
             bool hasMatches = Manager.ItemList.Any(item => FilterInItem(item, filterText));
             if (!hasMatches)
@@ -3665,7 +3617,8 @@ namespace GDMENUCardManager
                 return;
             }
 
-            ApplyFilterToGrid(filterText);
+            if (!ApplyFilterToGrid(filterText))
+                return;
 
             Manager.UndoManager.RecordChange(new FilterApplyOperation
             {
