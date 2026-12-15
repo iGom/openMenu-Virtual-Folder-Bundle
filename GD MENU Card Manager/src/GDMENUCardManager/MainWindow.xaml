@@ -148,7 +148,7 @@
         <GroupBox Grid.Row="2" Margin="10 0 10 10" IsEnabled="{Binding IsBusy, Mode=OneWay, Converter={StaticResource BoolToInverseBool}}">
             <GroupBox.Header>
                 <TextBlock>
-                    Games List [<Run Text="{Binding TotalFilesLength, Mode=OneWay}"/>]
+                    Games List [<Run Text="{Binding TotalFilesLength, Mode=OneWay}"/>]<Run x:Name="ViewSortHint"/>
                 </TextBlock>
             </GroupBox.Header>
             <DockPanel>
@@ -195,7 +195,14 @@
                         Sort List</Button>
                 </DockPanel>
 
-                <DataGrid x:Name="dg1" ItemsSource="{Binding Manager.ItemList, Mode=OneTime}" AutoGenerateColumns="False" CanUserResizeRows="False" CanUserSortColumns="False" CanUserReorderColumns="False" CanUserAddRows="False" CanUserDeleteRows="{Binding IsBusy, Mode=OneWay, Converter={StaticResource BoolToInverseBool}}" dd:DragDrop.DropHandler="{Binding Path=., Mode=OneWay}" dd:DragDrop.IsDragSource="{Binding IsBusy, Mode=OneWay, Converter={StaticResource BoolToInverseBool}}" dd:DragDrop.IsDropTarget="{Binding IsBusy, Mode=OneWay, Converter={StaticResource BoolToInverseBool}}" PreviewKeyDown="DataGrid_PreviewKeyDown" BeginningEdit="DataGrid_BeginningEdit" CellEditEnding="DataGrid_CellEditEnding" PreparingCellForEdit="DataGrid_PreparingCellForEdit" Margin="0,0,0,8">
+                <DataGrid x:Name="dg1" ItemsSource="{Binding Manager.ItemList, Mode=OneTime}"
+                           AutoGenerateColumns="False" CanUserResizeRows="False"
+                           CanUserSortColumns="True" Sorting="DataGrid_Sorting" CanUserReorderColumns="False" CanUserAddRows="False"
+                           CanUserDeleteRows="{Binding IsBusy, Mode=OneWay, Converter={StaticResource BoolToInverseBool}}"
+                           dd:DragDrop.DropHandler="{Binding Path=., Mode=OneWay}"
+                           dd:DragDrop.IsDragSource="{Binding CanReorder, Mode=OneWay}" dd:DragDrop.IsDropTarget="{Binding CanReorder, Mode=OneWay}"
+                           PreviewKeyDown="DataGrid_PreviewKeyDown" BeginningEdit="DataGrid_BeginningEdit"
+                           CellEditEnding="DataGrid_CellEditEnding" PreparingCellForEdit="DataGrid_PreparingCellForEdit" Margin="0,0,0,8">
                     <DataGrid.Resources>
                         <ContextMenu x:Key="rowmenu" Opened="ContextMenu_Opened">
                             <ContextMenu.Items>
@@ -243,7 +250,7 @@
                         </Style>
                     </DataGrid.RowStyle>
                     <DataGrid.Columns>
-                        <DataGridTemplateColumn Width="Auto">
+                        <DataGridTemplateColumn Width="Auto" CanUserSort="False">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <Button Click="ButtonInfo_Click" ToolTip="View File Info" CommandParameter="{Binding Path=., Mode=OneWay}" IsEnabled="{Binding Path=., Converter={StaticResource IsGameDisc}}">
@@ -252,14 +259,14 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTextColumn Header="Location" Width="60" IsReadOnly="True" Binding="{Binding Location, Mode=OneWay}"/>
-                        <DataGridTextColumn Width="45" IsReadOnly="True" Binding="{Binding SdNumber, Mode=OneWay, Converter={StaticResource FolderNumber}}">
+                        <DataGridTextColumn Header="Location" CanUserSort="False" Width="60" IsReadOnly="True" Binding="{Binding Location, Mode=OneWay}"/>
+                        <DataGridTextColumn Width="58" CanUserSort="True" SortMemberPath="SdNumber" IsReadOnly="True" Binding="{Binding SdNumber, Mode=OneWay, Converter={StaticResource FolderNumber}}">
                             <DataGridTextColumn.Header>
                                 <TextBlock Text="SD #" ToolTip="Current item folder on SD card"/>
                             </DataGridTextColumn.Header>
                         </DataGridTextColumn>
-                        <DataGridTextColumn Header="Size" Width="67" IsReadOnly="True" Binding="{Binding Length, Mode=OneWay, Converter={StaticResource ByteSizeToString}}"/>
-                        <DataGridTemplateColumn x:Name="TitleColumn" Header="Title" Width="2*">
+                        <DataGridTextColumn Header="Size" CanUserSort="False" Width="67" IsReadOnly="True" Binding="{Binding Length, Mode=OneWay, Converter={StaticResource ByteSizeToString}}"/>
+                        <DataGridTemplateColumn x:Name="TitleColumn" Header="Title" CanUserSort="True" SortMemberPath="Name" Width="2*">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <TextBlock Margin="2,0" VerticalAlignment="Center"
@@ -273,7 +280,7 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellEditingTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTemplateColumn x:Name="FolderColumn" Header="Folder" Width="1*" Visibility="Collapsed">
+                        <DataGridTemplateColumn x:Name="FolderColumn" Header="Folder" CanUserSort="True" SortMemberPath="Folder" Width="1*" Visibility="Collapsed">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <TextBlock Text="{Binding Folder, Mode=OneWay}" VerticalAlignment="Center"/>
@@ -292,7 +299,7 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellEditingTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTemplateColumn Header="Serial" Width="75">
+                        <DataGridTemplateColumn Header="Serial" CanUserSort="False" Width="75">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <TextBlock local:HighlightBehavior.SourceText="{Binding ArchiveSerialDisplay, Mode=OneWay}"
@@ -309,7 +316,7 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellEditingTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTemplateColumn x:Name="ArtColumn" Header="Artwork" Width="60" Visibility="Collapsed">
+                        <DataGridTemplateColumn x:Name="ArtColumn" CanUserSort="False" Header="Artwork" Width="60" Visibility="Collapsed">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <Button Click="ButtonArtwork_Click" CommandParameter="{Binding}"
@@ -334,7 +341,7 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTemplateColumn x:Name="DiscColumn" Header="Disc" Width="45">
+                        <DataGridTemplateColumn x:Name="DiscColumn" CanUserSort="False" Header="Disc" Width="45">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <TextBlock Text="{Binding ArchiveDiscDisplay, Mode=OneWay}"
@@ -350,7 +357,7 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellEditingTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTemplateColumn x:Name="RegionColumn" Header="Region" Width="60">
+                        <DataGridTemplateColumn x:Name="RegionColumn" CanUserSort="False" Header="Region" Width="60">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <TextBlock Text="{Binding ArchiveRegionDisplay, Mode=OneWay}"
@@ -366,7 +373,7 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellEditingTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTemplateColumn x:Name="TypeColumn" Header="Type" Width="80" Visibility="Collapsed">
+                        <DataGridTemplateColumn x:Name="TypeColumn" CanUserSort="False" Header="Type" Width="80" Visibility="Collapsed">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <TextBlock Text="{Binding ArchiveTypeDisplay, Mode=OneWay}"
@@ -411,14 +418,14 @@
 
                 <Button Grid.Column="0" Width="50" Margin="10 0" ToolTip="Add game(s)" Click="ButtonAddGames_Click" Content="{StaticResource ViewAdd}" IsEnabled="{Binding IsNotFilterActive, Mode=OneWay}"/>
                 <Button Grid.Column="1" Width="50" Margin="0 0 10 0" ToolTip="Remove selected game(s)" Click="ButtonRemoveGame_Click" Content="{StaticResource ViewRemove}"/>
-                <Button Grid.Column="2" Width="50" Margin="10 0" ToolTip="Move selected game(s) up" Click="ButtonMoveUp_Click" IsEnabled="{Binding IsNotFilterActive, Mode=OneWay}">
+                <Button Grid.Column="2" Width="50" Margin="10 0" ToolTip="Move selected game(s) up" Click="ButtonMoveUp_Click" IsEnabled="{Binding CanReorder, Mode=OneWay}">
                     <Viewbox Width="24" Height="24">
                         <Canvas Width="24" Height="24">
                             <Path Fill="Black" Data="M12,7L17,12H14V16H10V12H7L12,7M12,22A10,10 0 0,1 2,12A10,10 0 0,1 12,2A10,10 0 0,1 22,12A10,10 0 0,1 12,22M12,20A8,8 0 0,0 20,12A8,8 0 0,0 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20Z" />
                         </Canvas>
                     </Viewbox>
                 </Button>
-                <Button Grid.Column="3" Width="50" Margin="0 0 10 0" ToolTip="Move selected game(s) down" Click="ButtonMoveDown_Click" IsEnabled="{Binding IsNotFilterActive, Mode=OneWay}">
+                <Button Grid.Column="3" Width="50" Margin="0 0 10 0" ToolTip="Move selected game(s) down" Click="ButtonMoveDown_Click" IsEnabled="{Binding CanReorder, Mode=OneWay}">
                     <Viewbox Width="24" Height="24">
                         <Canvas Width="24" Height="24">
                             <Path Fill="Black" Data="M12,17L7,12H10V8H14V12H17L12,17M12,2A10,10 0 0,1 22,12A10,10 0 0,1 12,22A10,10 0 0,1 2,12A10,10 0 0,1 12,2M12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20A8,8 0 0,0 20,12A8,8 0 0,0 12,4Z" />

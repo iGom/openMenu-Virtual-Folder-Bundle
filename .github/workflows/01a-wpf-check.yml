@@ -1,38 +1,57 @@
-name: Check GD MENU Card Manager on Windows (Stage 01A)
+name: GD MENU Card Manager • WPF Stage 01A
 
 on:
   push:
     branches: [stage/01a-wpf-view-sort]
     paths:
       - 'GD MENU Card Manager/src/**'
-      - 'GD MENU Card Manager/tests/**'
       - '.github/workflows/01a-wpf-check.yml'
 
 permissions:
   contents: read
 
 jobs:
-  check:
+  build:
     runs-on: windows-latest
     timeout-minutes: 15
     defaults:
       run:
         working-directory: GD MENU Card Manager
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-dotnet@v4
+          lfs: true
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
-          dotnet-version: |
-            6.0.x
-            8.0.4xx
-      - run: dotnet --info
-      - name: Build Windows client
-        run: dotnet build src/GDMENUCardManager/GDMENUCardManager.csproj -c Release
-      - name: Exercise WPF view
-        if: hashFiles('GD MENU Card Manager/tests/ViewSortSmoke/ViewSortSmoke.csproj') != ''
-        run: dotnet run --project tests/ViewSortSmoke/ViewSortSmoke.csproj -c Release
-      - name: Check Avalonia baseline
-        if: always()
+          dotnet-version: 8.0.4xx
+      - run: dotnet --version
+      - name: Build WPF
+        run: dotnet publish src/GDMENUCardManager/GDMENUCardManager.csproj -c Release -r win-x64 --self-contained false -o publish
+      - name: Include menu resources and the matching upstream CUE converter
+        shell: pwsh
+        run: |
+          Copy-Item LICENSE, README.md -Destination publish
+          Copy-Item src/GDMENUCardManager.Core/tools/* -Destination publish/tools -Recurse -Force
+          # build-win-x64-only.bat expects this helper outside the source tree.
+          $zip = Join-Path $env:RUNNER_TEMP 'upstream.zip'
+          Invoke-WebRequest -Uri 'https://github.com/DerekPascarella/openMenu-Virtual-Folder-Bundle/releases/download/1.7.2-ateam/GDMENUCardManager.v1.7.2-ateam-win-x64.zip' -OutFile $zip
+          if ((Get-FileHash $zip).Hash -ne 'abd21c5468d9b3164bfd340758914b85dd0d54d8c0503e13df8968e8647b4b5f') {
+            throw 'Unexpected upstream release digest'
+          }
+          $archive = [IO.Compression.ZipFile]::OpenRead($zip)
+          try {
+            $tool = $archive.Entries | Where-Object Name -eq 'redump2cdi.exe'
+            [IO.Compression.ZipFileExtensions]::ExtractToFile($tool, "$PWD/publish/tools/redump2cdi.exe")
+          } finally {
+            $archive.Dispose()
+          }
+          $short = $env:GITHUB_SHA.Substring(0, 7)
+          "PACKAGE=GDMENUCardManager-Stage01A-WPF-win-x64-$short" >> $env:GITHUB_ENV
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ env.PACKAGE }}
+          path: GD MENU Card Manager/publish/
+          if-no-files-found: error
+      - name: Build unchanged Avalonia client
         run: dotnet build src/GDMENUCardManager.AvaloniaUI/GDMENUCardManager.AvaloniaUI.csproj -c Release

@@ -10,6 +10,7 @@ using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
 using GDMENUCardManager.Core;
@@ -51,7 +52,7 @@ namespace GDMENUCardManager
         public bool IsBusy
         {
             get { return _IsBusy; }
-            set { _IsBusy = value; RaisePropertyChanged(); }
+            set { _IsBusy = value; RaisePropertyChanged(); RaisePropertyChanged(nameof(CanReorder)); }
         }
 
         private DriveInfo _DriveInfo;
@@ -222,9 +223,18 @@ namespace GDMENUCardManager
         public bool IsFilterActive
         {
             get { return _IsFilterActive; }
-            set { _IsFilterActive = value; RaisePropertyChanged(); RaisePropertyChanged(nameof(IsNotFilterActive)); }
+            set
+            {
+                _IsFilterActive = value;
+                RaisePropertyChanged();
+                RaisePropertyChanged(nameof(IsNotFilterActive));
+                RaisePropertyChanged(nameof(CanReorder));
+            }
         }
         public bool IsNotFilterActive => !IsFilterActive;
+
+        private GameViewComparer _viewSort;
+        public bool CanReorder => !IsBusy && !IsFilterActive && _viewSort == null;
 
         private string _activeFilterText;
 
@@ -394,6 +404,13 @@ namespace GDMENUCardManager
                 }
                 else
                 {
+                    if (folderColumn.SortDirection.HasValue)
+                    {
+                        // Changing menu type can hide the column during an edit.
+                        if (!dg1.CommitEdit(DataGridEditingUnit.Row, true))
+                            dg1.CancelEdit(DataGridEditingUnit.Row);
+                        ApplyViewSort(folderColumn, null);
+                    }
                     folderColumn.Visibility = Visibility.Collapsed;
                 }
             }
@@ -432,8 +449,52 @@ namespace GDMENUCardManager
                 : "Sort list by title";
         }
 
+        private void DataGrid_Sorting(object sender, DataGridSortingEventArgs e)
+        {
+            e.Handled = true;
+            ListSortDirection? direction = e.Column.SortDirection switch
+            {
+                null => ListSortDirection.Ascending,
+                ListSortDirection.Ascending => ListSortDirection.Descending,
+                _ => null
+            };
+            ApplyViewSort(e.Column, direction);
+        }
+
+        private void ApplyViewSort(DataGridColumn column, ListSortDirection? direction)
+        {
+            // Search and filtering already use this view. Keep the binding and the GdItem instances.
+            var view = (ListCollectionView)CollectionViewSource.GetDefaultView(Manager.ItemList);
+            using (view.DeferRefresh())
+            {
+                _viewSort = direction.HasValue
+                    ? new GameViewComparer(Manager.ItemList, column.SortMemberPath, direction.Value)
+                    : null;
+                view.CustomSort = _viewSort;
+                view.LiveSortingProperties.Clear();
+                if (direction.HasValue)
+                {
+                    view.LiveSortingProperties.Add(column.SortMemberPath);
+                    if (column.SortMemberPath != nameof(GdItem.SdNumber))
+                        view.LiveSortingProperties.Add(nameof(GdItem.SdNumber));
+                    view.LiveSortingProperties.Add(nameof(GdItem.Ip));
+                }
+                view.IsLiveSorting = direction.HasValue;
+            }
+
+            // Always show a single key, even if Shift was held.
+            foreach (var other in dg1.Columns)
+                other.SortDirection = other == column ? direction : null;
+
+            ViewSortHint.Text = direction.HasValue
+                ? "  •  Display order only. A third click on the same header shows the save order."
+                : string.Empty;
+            RaisePropertyChanged(nameof(CanReorder));
+        }
+
         private void ItemList_CollectionChanged(object sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
         {
+            _viewSort?.UpdatePositions(Manager.ItemList, e);
             updateTotalSize();
             UpdateSearchMatches();
         }
@@ -1061,7 +1122,7 @@ namespace GDMENUCardManager
             if (dropInfo == null)
                 return;
 
-            if (IsFilterActive)
+            if (!CanReorder)
             {
                 dropInfo.Effects = System.Windows.DragDropEffects.None;
                 return;
@@ -1075,7 +1136,7 @@ namespace GDMENUCardManager
             if (dropInfo == null)
                 return;
 
-            if (IsFilterActive)
+            if (!CanReorder)
                 return;
 
             IsBusy = true;
@@ -1731,7 +1792,7 @@ namespace GDMENUCardManager
                 if (sortTitleItem != null)
                 {
                     sortTitleItem.Visibility = canSortSelection ? Visibility.Visible : Visibility.Collapsed;
-                    sortTitleItem.IsEnabled = !IsFilterActive;
+                    sortTitleItem.IsEnabled = CanReorder;
                 }
 
                 var sortFolderItem = menu.Items.OfType<MenuItem>()
@@ -1739,7 +1800,7 @@ namespace GDMENUCardManager
                 if (sortFolderItem != null)
                 {
                     sortFolderItem.Visibility = canSortSelection && MenuKindSelected == MenuKind.openMenu ? Visibility.Visible : Visibility.Collapsed;
-                    sortFolderItem.IsEnabled = !IsFilterActive;
+                    sortFolderItem.IsEnabled = CanReorder;
                 }
             }
         }
@@ -1987,6 +2048,9 @@ namespace GDMENUCardManager
 
         private async void SortSelectedRows(bool byFolder)
         {
+            if (!CanReorder)
+                return;
+
             dg1.CommitEdit(DataGridEditingUnit.Cell, true);
             dg1.CommitEdit(DataGridEditingUnit.Row, true);
 
@@ -2699,11 +2763,18 @@ namespace GDMENUCardManager
             }
         }
 
+        private GdItem[] SelectedInSourceOrder()
+        {
+            // The selection can still be in view order after the third click.
+            var selected = dg1.SelectedItems.Cast<GdItem>().ToHashSet();
+            return Manager.ItemList.Where(selected.Contains).ToArray();
+        }
+
         private void ButtonMoveUp_Click(object sender, RoutedEventArgs e)
         {
-            if (IsFilterActive)
+            if (!CanReorder)
                 return;
-            var selectedItems = dg1.SelectedItems.Cast<GdItem>().ToArray();
+            var selectedItems = SelectedInSourceOrder();
 
             if (!selectedItems.Any())
                 return;
@@ -2741,9 +2812,9 @@ namespace GDMENUCardManager
 
         private void ButtonMoveDown_Click(object sender, RoutedEventArgs e)
         {
-            if (IsFilterActive)
+            if (!CanReorder)
                 return;
-            var selectedItems = dg1.SelectedItems.Cast<GdItem>().ToArray();
+            var selectedItems = SelectedInSourceOrder();
 
             if (!selectedItems.Any())
                 return;
