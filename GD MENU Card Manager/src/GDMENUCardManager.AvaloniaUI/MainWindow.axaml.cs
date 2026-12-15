@@ -719,19 +719,25 @@ namespace GDMENUCardManager
 
         private void ApplyViewSort(string member)
         {
+            var current = dg1.SelectedItem as GdItem;
             var selected = dg1.SelectedItems.Cast<GdItem>().ToHashSet();
             if (member == null)
                 _games.ClearSort();
             else
                 _games.ToggleSort(member);
 
-            // Keep multi-selection by row identity even if changing currency
-            // caused the grid to select a different row on a view reset.
-            if (!selected.SetEquals(dg1.SelectedItems.Cast<GdItem>()))
+            // A collection reset can leave just the current row selected. Clearing
+            // SelectedItems alone can leave SelectedItem set until layout, so the
+            // first Add (which uses that setter) can silently skip the same row.
+            if (!selected.SetEquals(dg1.SelectedItems.Cast<GdItem>()) ||
+                (selected.Contains(current) && dg1.SelectedItem != current))
             {
+                dg1.SelectedItem = null;
                 dg1.SelectedItems.Clear();
+                if (selected.Contains(current) && _games.View.Contains(current))
+                    dg1.SelectedItem = current;
                 foreach (GdItem item in _games.View)
-                    if (selected.Contains(item))
+                    if (selected.Contains(item) && item != current)
                         dg1.SelectedItems.Add(item);
             }
 

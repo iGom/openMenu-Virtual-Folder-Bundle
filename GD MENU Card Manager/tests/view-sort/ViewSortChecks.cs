@@ -174,12 +174,32 @@ internal static partial class ViewSortChecks
         box.SetValue(null, null);
         Console.WriteLine("PASS S01-01..07 all 10 headers, both directions and reset");
 
+        void CheckSelection(string step)
+        {
+            var selected = grid.SelectedItems.Cast<GdItem>().ToArray();
+            var ids = string.Join(", ", selected.Select(item => item.SdNumber));
+            Check(selected.Length == 2 && selected.Contains(original[1]) && selected.Contains(original[2]),
+                $"Selection {step}: expected SD 2 and 10, got [{ids}]");
+        }
+
         grid.SelectedItems.Clear();
         grid.SelectedItems.Add(original[1]);
         grid.SelectedItems.Add(original[2]);
+        CheckSelection("before sorting");
         Sort(nameof(GdItem.Name));
-        Check(grid.SelectedItems.Cast<GdItem>().ToHashSet().SetEquals(new[] { original[1], original[2] }),
-            "Selection changed identity");
+        CheckSelection("after ascending Title");
+#if !WINDOWS
+        // Cover both a pending first layout and a grid with a current cell.
+        grid.Measure(new Size(1000, 480));
+        grid.Arrange(new Rect(0, 0, 1000, 480));
+        Pump();
+#endif
+        Sort(nameof(GdItem.Name), ListSortDirection.Descending);
+        CheckSelection("after descending Title");
+        Sort(nameof(GdItem.Name), null);
+        CheckSelection("after reset");
+        Sort(nameof(GdItem.Name));
+        CheckSelection("after reapplying Title");
         Command("ButtonMoveDown_Click", null, null);
         Command("ButtonMoveUp_Click", null, null);
         Sort(nameof(GdItem.Folder));

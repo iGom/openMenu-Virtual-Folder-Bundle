@@ -21,7 +21,7 @@ Switching to gdMenu clears a sort on Folder, Artwork or Type. Sort List remains 
 
 ## Automated checks
 
-Each Windows job restores the test project for one client with the CardClient property. Both app projects share the same assembly name. The Windows jobs construct each MainWindow without showing it and raise the actual grid's sorting event. They check the three states for each key, reference identity and SD numbers, selection, move guards, filters, live title changes, mode switches, Sort List and Undo. S01-13 runs Manager.Save in two isolated directories. The mock game files are identity markers with metadata supplied in memory. The real menu builder produces the menu disc. The checks compare the generated menu text, disc list, game markers and sidecars after renumbering 02, 10, 100 to 02, 03, 04.
+Each Windows job restores the test project for one client with the CardClient property. Both app projects share the same assembly name. The Windows jobs construct each MainWindow without showing it and raise the actual grid's sorting event. They check the three states for each key, reference identity and SD numbers, multi-selection before and after each sort direction and reset, move guards, filters, live title changes, mode switches, Sort List and Undo. S01-13 runs Manager.Save in two isolated directories. The mock game files are identity markers with metadata supplied in memory. The real menu builder produces the menu disc. The checks compare the generated menu text, disc list, game markers and sidecars after renumbering 02, 10, 100 to 02, 03, 04.
 
 ## Interactive acceptance
 
