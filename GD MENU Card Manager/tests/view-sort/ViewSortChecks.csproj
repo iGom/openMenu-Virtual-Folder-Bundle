@@ -1,7 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <TargetFrameworks>net8.0;net6.0-windows</TargetFrameworks>
+    <!-- Both app projects use the assembly name GDMENUCardManager. Resolve
+         only one per restore so NuGet cannot bind Avalonia to the WPF project. -->
+    <CardClient Condition="'$(CardClient)' == ''">Avalonia</CardClient>
+    <TargetFramework Condition="'$(CardClient)' == 'Avalonia'">net8.0</TargetFramework>
+    <TargetFramework Condition="'$(CardClient)' == 'WPF'">net6.0-windows</TargetFramework>
     <PlatformTarget>x64</PlatformTarget>
     <UseWPF Condition="'$(TargetFramework)' == 'net6.0-windows'">true</UseWPF>
   </PropertyGroup>

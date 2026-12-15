@@ -46,7 +46,7 @@ jobs:
         run: |
           $framework = '${{ matrix.framework }}'
           $out = "tests/view-sort/bin/Release/$framework"
-          dotnet build tests/view-sort/ViewSortChecks.csproj -f $framework -c Release
+          dotnet build tests/view-sort/ViewSortChecks.csproj -p:CardClient=${{ matrix.ui }} -c Release
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           if (!(Test-Path "$out/tools/openMenu/IP.BIN")) {
             Copy-Item src/GDMENUCardManager.Core/tools -Destination "$out/tools" -Recurse -Force
