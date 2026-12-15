@@ -36,6 +36,8 @@
     <PackageReference Include="SharpCompress" Version="0.40.0" />
   </ItemGroup>
   <ItemGroup>
+    <!-- Use the shared folder tree with pending sort support in both WPF dialogs. -->
+    <Compile Remove="FolderTreeNode.cs" />
     <ProjectReference Include="..\GDMENUCardManager.Core\GDMENUCardManager.Core.csproj" />
   </ItemGroup>
   <ItemGroup>
