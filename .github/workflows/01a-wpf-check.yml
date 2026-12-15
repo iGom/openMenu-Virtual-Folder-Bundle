@@ -1,0 +1,38 @@
+name: Check GD MENU Card Manager on Windows (Stage 01A)
+
+on:
+  push:
+    branches: [stage/01a-wpf-view-sort]
+    paths:
+      - 'GD MENU Card Manager/src/**'
+      - 'GD MENU Card Manager/tests/**'
+      - '.github/workflows/01a-wpf-check.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: GD MENU Card Manager
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            6.0.x
+            8.0.4xx
+      - run: dotnet --info
+      - name: Build Windows client
+        run: dotnet build src/GDMENUCardManager/GDMENUCardManager.csproj -c Release
+      - name: Exercise WPF view
+        if: hashFiles('GD MENU Card Manager/tests/ViewSortSmoke/ViewSortSmoke.csproj') != ''
+        run: dotnet run --project tests/ViewSortSmoke/ViewSortSmoke.csproj -c Release
+      - name: Check Avalonia baseline
+        if: always()
+        run: dotnet build src/GDMENUCardManager.AvaloniaUI/GDMENUCardManager.AvaloniaUI.csproj -c Release
