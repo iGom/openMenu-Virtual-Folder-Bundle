@@ -1,11 +1,11 @@
-name: GD MENU Card Manager • WPF Stage 01A
+name: GD MENU Card Manager • View sorting
 
 on:
   push:
     branches: [stage/01a-wpf-view-sort]
     paths:
-      - 'GD MENU Card Manager/src/**'
-      - '.github/workflows/01a-wpf-check.yml'
+      # Update the acceptance checklist only when the stage is ready to test.
+      - 'GD MENU Card Manager/tests/view-sort/Stage.md'
 
 permissions:
   contents: read
