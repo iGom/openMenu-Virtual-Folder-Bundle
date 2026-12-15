@@ -259,13 +259,13 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTextColumn Header="Location" CanUserSort="False" Width="60" IsReadOnly="True" Binding="{Binding Location, Mode=OneWay}"/>
+                        <DataGridTextColumn Header="Location" CanUserSort="True" SortMemberPath="Location" Width="78" IsReadOnly="True" Binding="{Binding Location, Mode=OneWay}"/>
                         <DataGridTextColumn Width="58" CanUserSort="True" SortMemberPath="SdNumber" IsReadOnly="True" Binding="{Binding SdNumber, Mode=OneWay, Converter={StaticResource FolderNumber}}">
                             <DataGridTextColumn.Header>
                                 <TextBlock Text="SD #" ToolTip="Current item folder on SD card"/>
                             </DataGridTextColumn.Header>
                         </DataGridTextColumn>
-                        <DataGridTextColumn Header="Size" CanUserSort="False" Width="67" IsReadOnly="True" Binding="{Binding Length, Mode=OneWay, Converter={StaticResource ByteSizeToString}}"/>
+                        <DataGridTextColumn Header="Size" CanUserSort="True" SortMemberPath="Length" Width="83" IsReadOnly="True" Binding="{Binding Length, Mode=OneWay, Converter={StaticResource ByteSizeToString}}"/>
                         <DataGridTemplateColumn x:Name="TitleColumn" Header="Title" CanUserSort="True" SortMemberPath="Name" Width="2*">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
@@ -299,7 +299,7 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellEditingTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTemplateColumn Header="Serial" CanUserSort="False" Width="75">
+                        <DataGridTemplateColumn Header="Serial" CanUserSort="True" SortMemberPath="ArchiveSerialDisplay" Width="88">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <TextBlock local:HighlightBehavior.SourceText="{Binding ArchiveSerialDisplay, Mode=OneWay}"
@@ -316,7 +316,7 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellEditingTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTemplateColumn x:Name="ArtColumn" CanUserSort="False" Header="Artwork" Width="60" Visibility="Collapsed">
+                        <DataGridTemplateColumn x:Name="ArtColumn" CanUserSort="True" SortMemberPath="HasArtwork" Header="Artwork" Width="78" Visibility="Collapsed">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <Button Click="ButtonArtwork_Click" CommandParameter="{Binding}"
@@ -341,7 +341,7 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTemplateColumn x:Name="DiscColumn" CanUserSort="False" Header="Disc" Width="45">
+                        <DataGridTemplateColumn x:Name="DiscColumn" CanUserSort="True" SortMemberPath="ArchiveDiscDisplay" Header="Disc" Width="64">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <TextBlock Text="{Binding ArchiveDiscDisplay, Mode=OneWay}"
@@ -357,7 +357,7 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellEditingTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTemplateColumn x:Name="RegionColumn" CanUserSort="False" Header="Region" Width="60">
+                        <DataGridTemplateColumn x:Name="RegionColumn" CanUserSort="True" SortMemberPath="ArchiveRegionDisplay" Header="Region" Width="74">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <TextBlock Text="{Binding ArchiveRegionDisplay, Mode=OneWay}"
@@ -373,7 +373,7 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellEditingTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTemplateColumn x:Name="TypeColumn" CanUserSort="False" Header="Type" Width="80" Visibility="Collapsed">
+                        <DataGridTemplateColumn x:Name="TypeColumn" CanUserSort="True" SortMemberPath="ArchiveTypeDisplay" Header="Type" Width="80" Visibility="Collapsed">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <TextBlock Text="{Binding ArchiveTypeDisplay, Mode=OneWay}"

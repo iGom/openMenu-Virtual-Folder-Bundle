@@ -395,6 +395,18 @@ namespace GDMENUCardManager
                     artColumn = col;
             }
 
+            if (MenuKindSelected != MenuKind.openMenu && _viewSort != null)
+            {
+                var hidden = new[] { folderColumn, typeColumn, artColumn }
+                    .FirstOrDefault(column => column?.SortDirection != null);
+                if (hidden != null)
+                {
+                    if (!dg1.CommitEdit(DataGridEditingUnit.Row, true))
+                        dg1.CancelEdit(DataGridEditingUnit.Row);
+                    ApplyViewSort(hidden, null);
+                }
+            }
+
             if (folderColumn != null)
             {
                 if (MenuKindSelected == MenuKind.openMenu)
@@ -404,13 +416,6 @@ namespace GDMENUCardManager
                 }
                 else
                 {
-                    if (folderColumn.SortDirection.HasValue)
-                    {
-                        // Changing menu type can hide the column during an edit.
-                        if (!dg1.CommitEdit(DataGridEditingUnit.Row, true))
-                            dg1.CancelEdit(DataGridEditingUnit.Row);
-                        ApplyViewSort(folderColumn, null);
-                    }
                     folderColumn.Visibility = Visibility.Collapsed;
                 }
             }
