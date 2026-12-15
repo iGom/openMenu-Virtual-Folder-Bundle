@@ -466,12 +466,10 @@ namespace GDMENUCardManager
                     : null;
                 view.CustomSort = _viewSort;
                 view.LiveSortingProperties.Clear();
-                if (direction.HasValue)
+                if (_viewSort != null)
                 {
-                    view.LiveSortingProperties.Add(column.SortMemberPath);
-                    if (column.SortMemberPath != nameof(GdItem.SdNumber))
-                        view.LiveSortingProperties.Add(nameof(GdItem.SdNumber));
-                    view.LiveSortingProperties.Add(nameof(GdItem.Ip));
+                    foreach (var property in _viewSort.LiveProperties)
+                        view.LiveSortingProperties.Add(property);
                 }
                 view.IsLiveSorting = direction.HasValue;
             }
