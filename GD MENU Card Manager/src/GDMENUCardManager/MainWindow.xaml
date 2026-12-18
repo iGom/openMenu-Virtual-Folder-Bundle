@@ -198,7 +198,7 @@
                 <DataGrid x:Name="dg1" ItemsSource="{Binding Manager.ItemList, Mode=OneTime}"
                            AutoGenerateColumns="False" CanUserResizeRows="False"
                            CanUserSortColumns="True" Sorting="DataGrid_Sorting" CanUserReorderColumns="False" CanUserAddRows="False"
-                           CanUserDeleteRows="{Binding IsBusy, Mode=OneWay, Converter={StaticResource BoolToInverseBool}}"
+                           CanUserDeleteRows="False"
                            dd:DragDrop.DropHandler="{Binding Path=., Mode=OneWay}"
                            dd:DragDrop.IsDragSource="{Binding CanReorder, Mode=OneWay}" dd:DragDrop.IsDropTarget="{Binding CanReorder, Mode=OneWay}"
                            PreviewKeyDown="DataGrid_PreviewKeyDown" BeginningEdit="DataGrid_BeginningEdit"

@@ -1378,19 +1378,33 @@ namespace GDMENUCardManager
             }
         }
 
-        private void ButtonUndo_Click(object sender, RoutedEventArgs e)
+        private void RestoreSelection(IEnumerable<GdItem> selection)
         {
-            Manager.UndoManager.Undo();
+            // A source reset (Sort List, Undo, Redo) clears WPF's selection. Restore only
+            // surviving visible objects, never a different game at the old display index.
+            var visible = dg1.Items.Cast<GdItem>().ToHashSet();
+            var selected = dg1.SelectedItems.Cast<GdItem>().ToHashSet();
+            foreach (var item in selection)
+                if (visible.Contains(item) && !selected.Contains(item))
+                    dg1.SelectedItems.Add(item);
         }
 
-        private void ButtonRedo_Click(object sender, RoutedEventArgs e)
+        private void ApplyHistory(Action action)
         {
-            Manager.UndoManager.Redo();
+            if (IsBusy || !CommitGridEdit())
+                return;
+            var selected = dg1.SelectedItems.Cast<GdItem>().ToArray();
+            action();
+            RestoreSelection(selected);
         }
+
+        private void ButtonUndo_Click(object sender, RoutedEventArgs e) => ApplyHistory(Manager.UndoManager.Undo);
+
+        private void ButtonRedo_Click(object sender, RoutedEventArgs e) => ApplyHistory(Manager.UndoManager.Redo);
 
         private async void ButtonSort_Click(object sender, RoutedEventArgs e)
         {
-            if (IsFilterActive)
+            if (IsBusy || IsFilterActive || !CommitGridEdit())
                 return;
             var sortDescription = MenuKindSelected == MenuKind.openMenu
                 ? "Your disc images will be automatically sorted in alphanumeric order based on a combination of Folder and Title.\n\nDo you want to continue?"
@@ -1404,10 +1418,12 @@ namespace GDMENUCardManager
             if (result != MessageBoxResult.Yes)
                 return;
 
+            var selected = dg1.SelectedItems.Cast<GdItem>().ToArray();
             IsBusy = true;
             try
             {
                 await Manager.SortList();
+                RestoreSelection(selected);
             }
             catch (Exception ex)
             {
@@ -1539,7 +1555,10 @@ namespace GDMENUCardManager
                     IsBusy = true;
                     try
                     {
+                        var selected = dg1.SelectedItems.Cast<GdItem>().ToArray();
                         sorted = await Manager.SortFolderContents(window.FolderSorts);
+                        if (sorted)
+                            RestoreSelection(selected);
                     }
                     catch (Exception ex)
                     {
@@ -2167,7 +2186,7 @@ namespace GDMENUCardManager
         {
             if (e.Row?.DataContext is GdItem item)
             {
-                bool isMenuItem = item.Ip?.Name == "GDMENU" || item.Ip?.Name == "openMenu";
+                bool isMenuItem = item.SdNumber == 1 || item.IsMenuItem;
 
                 if (isMenuItem)
                 {
@@ -2618,84 +2637,39 @@ namespace GDMENUCardManager
 
         private void MainWindow_PreviewKeyDown(object sender, KeyEventArgs e)
         {
-            // Undo/redo buttons are disabled while busy, do the same for the shortcuts
-            if (IsBusy)
+            // Leave standard text editing shortcuts to the active editor.
+            if (IsBusy || Keyboard.Modifiers != ModifierKeys.Control ||
+                e.OriginalSource is TextBox or ComboBox || _editingItem != null)
                 return;
 
-            if (e.Key == Key.Z && Keyboard.Modifiers == ModifierKeys.Control)
+            if (e.Key == Key.Z && Manager.UndoManager.CanUndo)
             {
-                if (Manager.UndoManager.CanUndo)
-                {
-                    Manager.UndoManager.Undo();
-                    e.Handled = true;
-                }
+                e.Handled = true;
+                ButtonUndo_Click(sender, e);
             }
-            else if (e.Key == Key.Y && Keyboard.Modifiers == ModifierKeys.Control)
+            else if (e.Key == Key.Y && Manager.UndoManager.CanRedo)
             {
-                if (Manager.UndoManager.CanRedo)
-                {
-                    Manager.UndoManager.Redo();
-                    e.Handled = true;
-                }
+                e.Handled = true;
+                ButtonRedo_Click(sender, e);
             }
         }
 
-        private async void DataGrid_PreviewKeyDown(object sender, KeyEventArgs e)
+        private void DataGrid_PreviewKeyDown(object sender, KeyEventArgs e)
         {
-            if (e.Key == Key.F2 && !(e.OriginalSource is TextBox))
+            if (IsBusy || _editingItem != null ||
+                e.OriginalSource is TextBox or ComboBox or ComboBoxItem or DataGridCell { IsEditing: true })
+                return;
+
+            if (e.Key == Key.F2 && dg1.SelectedItem is GdItem selected)
             {
-                dg1.CurrentCell = new DataGridCellInfo(dg1.SelectedItem, dg1.Columns[4]);
+                e.Handled = true;
+                dg1.CurrentCell = new DataGridCellInfo(selected, TitleColumn);
                 dg1.BeginEdit();
             }
-            else if (e.Key == Key.Delete && !(e.OriginalSource is TextBox or ComboBox or ComboBoxItem or DataGridCell { IsEditing: true }))
+            else if (e.Key == Key.Delete)
             {
-                var grid = (DataGrid)sender;
-                List<GdItem> toRemove = new List<GdItem>();
-                foreach (GdItem item in grid.SelectedItems)
-                {
-                    if (item.SdNumber == 1)
-                    {
-                        if (item.Ip == null)
-                        {
-                            IsBusy = true;
-                            await Manager.LoadIP(item);
-                            IsBusy = false;
-                        }
-                        if (item.Ip.Name != "GDMENU" && item.Ip.Name != "openMenu")//dont let the user exclude GDMENU
-                            toRemove.Add(item);
-                    }
-                    else
-                    {
-                        toRemove.Add(item);
-                    }
-                }
-
-                if (toRemove.Count > 0)
-                {
-                    // Record undo operation with indices before removal
-                    var undoOp = new MultiItemRemoveOperation { ItemList = Manager.ItemList };
-                    foreach (var item in toRemove)
-                    {
-                        undoOp.Items.Add((item, Manager.ItemList.IndexOf(item)));
-                    }
-
-                    foreach (var item in toRemove)
-                        Manager.ItemList.Remove(item);
-
-                    Manager.UndoManager.RecordChange(undoOp);
-
-                    if (IsFilterActive)
-                    {
-                        var view = System.Windows.Data.CollectionViewSource.GetDefaultView(Manager.ItemList);
-                        if (!view.Cast<object>().Any())
-                        {
-                            MessageBox.Show(this, "Nothing to show for the currently applied filter.", "Information", MessageBoxButton.OK, MessageBoxImage.None);
-                            ClearFilterFromGrid();
-                        }
-                    }
-                }
-
                 e.Handled = true;
+                ButtonRemoveGame_Click(sender, e);
             }
         }
 
@@ -2771,30 +2745,22 @@ namespace GDMENUCardManager
 
         private void ButtonRemoveGame_Click(object sender, RoutedEventArgs e)
         {
-            if (dg1.SelectedItems.Count == 0)
+            if (IsBusy || !CommitGridEdit())
                 return;
 
-            // Collect items and indices before removal for undo
             var undoOp = new MultiItemRemoveOperation { ItemList = Manager.ItemList };
-            foreach (GdItem item in dg1.SelectedItems)
-            {
-                undoOp.Items.Add((item, Manager.ItemList.IndexOf(item)));
-            }
+            foreach (var item in SelectedInSourceOrder())
+                if (item.SdNumber != 1 && !item.IsMenuItem)
+                    undoOp.Items.Add((item, Manager.ItemList.IndexOf(item)));
 
-            while (dg1.SelectedItems.Count > 0)
-                Manager.ItemList.Remove((GdItem)dg1.SelectedItems[0]);
+            if (undoOp.Items.Count == 0)
+                return;
+            foreach (var (item, _) in undoOp.Items)
+                Manager.ItemList.Remove(item);
 
             Manager.UndoManager.RecordChange(undoOp);
-
-            if (IsFilterActive)
-            {
-                var view = System.Windows.Data.CollectionViewSource.GetDefaultView(Manager.ItemList);
-                if (!view.Cast<object>().Any())
-                {
-                    MessageBox.Show(this, "Nothing to show for the currently applied filter.", "Information", MessageBoxButton.OK, MessageBoxImage.None);
-                    ClearFilterFromGrid();
-                }
-            }
+            if (IsFilterActive && dg1.Items.Count == 0)
+                ClearFilterFromGrid();
         }
 
         private GdItem[] SelectedInSourceOrder()
@@ -2806,7 +2772,7 @@ namespace GDMENUCardManager
 
         private void ButtonMoveUp_Click(object sender, RoutedEventArgs e)
         {
-            if (!CanReorder)
+            if (!CanReorder || !CommitGridEdit())
                 return;
             var selectedItems = SelectedInSourceOrder();
 
@@ -2814,13 +2780,13 @@ namespace GDMENUCardManager
                 return;
 
             // Don't allow moving menu items
-            if (selectedItems.Any(item => item.Ip?.Name == "GDMENU" || item.Ip?.Name == "openMenu"))
+            if (selectedItems.Any(item => item.SdNumber == 1 || item.IsMenuItem))
                 return;
 
             int moveTo = Manager.ItemList.IndexOf(selectedItems.First()) - 1;
 
-            // Don't allow moving items above the menu (position 0)
-            if (moveTo < 1)
+            // A newly created list need not have a menu yet.
+            if (moveTo < 0 || Manager.ItemList[moveTo].SdNumber == 1 || Manager.ItemList[moveTo].IsMenuItem)
                 return;
 
             // Capture order before move for undo
@@ -2846,7 +2812,7 @@ namespace GDMENUCardManager
 
         private void ButtonMoveDown_Click(object sender, RoutedEventArgs e)
         {
-            if (!CanReorder)
+            if (!CanReorder || !CommitGridEdit())
                 return;
             var selectedItems = SelectedInSourceOrder();
 
@@ -2854,7 +2820,7 @@ namespace GDMENUCardManager
                 return;
 
             // Don't allow moving menu items
-            if (selectedItems.Any(item => item.Ip?.Name == "GDMENU" || item.Ip?.Name == "openMenu"))
+            if (selectedItems.Any(item => item.SdNumber == 1 || item.IsMenuItem))
                 return;
 
             int moveTo = Manager.ItemList.IndexOf(selectedItems.Last()) - selectedItems.Length + 2;
