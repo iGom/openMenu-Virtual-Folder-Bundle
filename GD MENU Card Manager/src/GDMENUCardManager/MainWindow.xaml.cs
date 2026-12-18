@@ -236,7 +236,7 @@ namespace GDMENUCardManager
         private GameViewComparer _viewSort;
         public bool CanReorder => !IsBusy && !IsFilterActive && _viewSort == null;
 
-        private string _activeFilterText;
+        private readonly HashSet<GdItem> _searchItems = new();
 
         public bool IsArtworkEnabled
         {
@@ -493,7 +493,24 @@ namespace GDMENUCardManager
         {
             _viewSort?.UpdatePositions(Manager.ItemList, e);
             updateTotalSize();
-            UpdateSearchMatches();
+
+            if (e.Action == System.Collections.Specialized.NotifyCollectionChangedAction.Reset)
+            {
+                foreach (var item in _searchItems)
+                    item.PropertyChanged -= SearchItemChanged;
+                _searchItems.Clear();
+            }
+            if (e.OldItems != null)
+                foreach (GdItem item in e.OldItems)
+                    if (_searchItems.Remove(item))
+                        item.PropertyChanged -= SearchItemChanged;
+            if (e.NewItems != null)
+                foreach (GdItem item in e.NewItems)
+                    if (_searchItems.Add(item))
+                    {
+                        item.PropertyChanged += SearchItemChanged;
+                        UpdateMatch(item);
+                    }
         }
 
         private void MainWindow_Closing(object sender, CancelEventArgs e)
@@ -502,7 +519,10 @@ namespace GDMENUCardManager
                 e.Cancel = true;
             else
             {
-                Manager.ItemList.CollectionChanged -= ItemList_CollectionChanged;//release events
+                Manager.ItemList.CollectionChanged -= ItemList_CollectionChanged;
+                Manager.MenuKindChanged -= Manager_MenuKindChanged;
+                foreach (var item in _searchItems)
+                    item.PropertyChanged -= SearchItemChanged;
                 SaveWindowBounds();
             }
         }
@@ -2855,37 +2875,36 @@ namespace GDMENUCardManager
             }
         }
 
-        private async void ButtonSearch_Click(object sender, RoutedEventArgs e)
+        private async Task<bool> PrepareSearch()
         {
-            if (Manager.ItemList.Count == 0 || string.IsNullOrWhiteSpace(Filter))
-                return;
+            if (IsBusy || Manager.ItemList.Count == 0 || string.IsNullOrWhiteSpace(Filter) ||
+                !dg1.CommitEdit(DataGridEditingUnit.Row, true))
+                return false;
 
+            IsBusy = true;
             try
             {
-                IsBusy = true;
                 await Manager.LoadIpAll();
-                IsBusy = false;
+                return true;
             }
-            catch (ProgressWindowClosedException)
-            {
-
-            }
-
-            if (dg1.SelectedIndex == -1 || !searchInGrid(dg1.SelectedIndex))
-            {
-                if (!searchInGrid(0))
-                    MessageBox.Show(this, "No matches found.", "Information", MessageBoxButton.OK, MessageBoxImage.None);
-            }
+            catch (ProgressWindowClosedException) { return false; }
+            finally { IsBusy = false; }
         }
 
-        private bool searchInGrid(int start)
+        private async void ButtonSearch_Click(object sender, RoutedEventArgs e)
         {
-            var visibleItems = System.Windows.Data.CollectionViewSource.GetDefaultView(Manager.ItemList).Cast<GdItem>().ToList();
+            if (await PrepareSearch() && !SelectNextMatch())
+                MessageBox.Show(this, "No matches found.", "Information", MessageBoxButton.OK, MessageBoxImage.None);
+        }
 
-            for (int i = start; i < visibleItems.Count; i++)
+        private bool SelectNextMatch()
+        {
+            // Wrap once in display order. A sole match remains a valid result.
+            int start = dg1.SelectedIndex + 1;
+            for (int offset = 0; offset < dg1.Items.Count; offset++)
             {
-                var item = visibleItems[i];
-                if (dg1.SelectedItem != item && Manager.SearchInItem(item, Filter))
+                var item = (GdItem)dg1.Items[(start + offset) % dg1.Items.Count];
+                if (Manager.SearchInItem(item, Filter.Trim()))
                 {
                     dg1.SelectedItem = item;
                     dg1.ScrollIntoView(item);
@@ -2904,63 +2923,60 @@ namespace GDMENUCardManager
             return false;
         }
 
+        private void SearchItemChanged(object sender, PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName is nameof(GdItem.Name) or nameof(GdItem.ProductNumber))
+                UpdateMatch((GdItem)sender);
+        }
+
+        private void UpdateMatch(GdItem item) =>
+            item.IsMatch = !string.IsNullOrWhiteSpace(Filter) && FilterInItem(item, Filter.Trim());
+
         private void UpdateSearchMatches()
         {
-            var text = _Filter?.Trim() ?? string.Empty;
             foreach (var item in Manager.ItemList)
-                item.IsMatch = text.Length > 0 && FilterInItem(item, text);
+                UpdateMatch(item);
         }
 
         private void ApplyFilterToGrid(string filterText)
         {
-            _activeFilterText = filterText;
+            if (!dg1.CommitEdit(DataGridEditingUnit.Row, true))
+                return;
+
+            // Changing the search box later must not change the applied filter.
+            var view = (ListCollectionView)CollectionViewSource.GetDefaultView(Manager.ItemList);
+            using (view.DeferRefresh())
+            {
+                view.LiveFilteringProperties.Clear();
+                if (filterText != null)
+                {
+                    view.LiveFilteringProperties.Add(nameof(GdItem.Name));
+                    view.LiveFilteringProperties.Add(nameof(GdItem.ProductNumber));
+                }
+                view.Filter = filterText == null ? null :
+                    obj => obj is GdItem item && FilterInItem(item, filterText);
+                view.IsLiveFiltering = filterText != null;
+            }
             Filter = filterText;
-            IsFilterActive = true;
-
-            var view = System.Windows.Data.CollectionViewSource.GetDefaultView(Manager.ItemList);
-            view.Filter = obj => obj is GdItem item && FilterInItem(item, filterText);
+            IsFilterActive = filterText != null;
         }
 
-        private void ClearFilterFromGrid()
-        {
-            var view = System.Windows.Data.CollectionViewSource.GetDefaultView(Manager.ItemList);
-            view.Filter = null;
-
-            _activeFilterText = null;
-            Filter = null;
-            IsFilterActive = false;
-        }
+        private void ClearFilterFromGrid() => ApplyFilterToGrid(null);
 
         private async void ButtonFilter_Click(object sender, RoutedEventArgs e)
         {
-            if (Manager.ItemList.Count == 0 || string.IsNullOrWhiteSpace(Filter))
+            if (!await PrepareSearch())
                 return;
 
-            var filterText = Filter;
-
-            try
-            {
-                IsBusy = true;
-                await Manager.LoadIpAll();
-                IsBusy = false;
-            }
-            catch (ProgressWindowClosedException) { }
-
-            bool hasMatches = Manager.ItemList.Any(item => FilterInItem(item, filterText));
-            if (!hasMatches)
+            var filterText = Filter.Trim();
+            if (!Manager.ItemList.Any(item => FilterInItem(item, filterText)))
             {
                 MessageBox.Show(this, "No matches found.", "Information", MessageBoxButton.OK, MessageBoxImage.None);
                 return;
             }
 
+            // View-only changes must not consume Undo or invalidate a pending Redo.
             ApplyFilterToGrid(filterText);
-
-            Manager.UndoManager.RecordChange(new FilterApplyOperation
-            {
-                FilterText = filterText,
-                ApplyFilter = text => ApplyFilterToGrid(text),
-                ClearFilter = () => ClearFilterFromGrid()
-            });
         }
 
         private void ButtonFilterReset_Click(object sender, RoutedEventArgs e)
