@@ -289,13 +289,11 @@
                             <DataGridTemplateColumn.CellEditingTemplate>
                                 <DataTemplate>
                                     <ComboBox ItemsSource="{Binding DataContext.Manager.KnownFolders, RelativeSource={RelativeSource AncestorType=Window}}"
-                                              Text="{Binding Folder, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
+                                              Text="{Binding Folder, Mode=OneWay}"
                                               IsEditable="True"
                                               IsEnabled="{Binding Path=., Converter={StaticResource IsNotMenuItem}}"
                                               GotFocus="FolderComboBox_GotFocus"
-                                              PreviewLostKeyboardFocus="FolderComboBox_PreviewLostKeyboardFocus"
-                                              KeyDown="FolderComboBox_KeyDown"
-                                              LostFocus="FolderComboBox_LostFocus"/>
+                                              PreviewKeyDown="FolderComboBox_PreviewKeyDown"/>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellEditingTemplate>
                         </DataGridTemplateColumn>

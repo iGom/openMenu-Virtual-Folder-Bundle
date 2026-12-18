@@ -27,8 +27,7 @@ namespace GDMENUCardManager
         public Core.Manager Manager { get { return _ManagerInstance; } }
 
         private readonly bool showAllDrives = false;
-        private string _originalFolderValue;
-        private string _rawFolderText;
+        private bool _clearFolderOnEnter;
 
         // Undo tracking for cell edits
         private GdItem _editingItem;
@@ -454,9 +453,14 @@ namespace GDMENUCardManager
                 : "Sort list by title";
         }
 
+        private bool CommitGridEdit() =>
+            dg1.CommitEdit(DataGridEditingUnit.Cell, true) && dg1.CommitEdit(DataGridEditingUnit.Row, true);
+
         private void DataGrid_Sorting(object sender, DataGridSortingEventArgs e)
         {
             e.Handled = true;
+            if (!CommitGridEdit())
+                return;
             ApplyViewSort(e.Column, GameViewComparer.NextDirection(e.Column.SortDirection));
         }
 
@@ -830,8 +834,8 @@ namespace GDMENUCardManager
         {
             if (IsBusy)
                 return;
-            dg1.CommitEdit(DataGridEditingUnit.Cell, true);
-            dg1.CommitEdit(DataGridEditingUnit.Row, true);
+            if (!CommitGridEdit())
+                return;
             IsBusy = true;
             try
             {
@@ -1332,8 +1336,8 @@ namespace GDMENUCardManager
         private async void ButtonArtwork_Click(object sender, RoutedEventArgs e)
         {
             // Commit any pending cell edits to ensure we read the current Serial value
-            dg1.CommitEdit(DataGridEditingUnit.Cell, true);
-            dg1.CommitEdit(DataGridEditingUnit.Row, true);
+            if (!CommitGridEdit())
+                return;
 
             IsBusy = true;
             try
@@ -1973,8 +1977,8 @@ namespace GDMENUCardManager
         private async void MenuItemAssignFolder_Click(object sender, RoutedEventArgs e)
         {
             // Commit any pending cell edits
-            dg1.CommitEdit(DataGridEditingUnit.Cell, true);
-            dg1.CommitEdit(DataGridEditingUnit.Row, true);
+            if (!CommitGridEdit())
+                return;
 
             // Only allow in openMenu mode
             if (MenuKindSelected != MenuKind.openMenu)
@@ -2068,8 +2072,8 @@ namespace GDMENUCardManager
             if (!CanReorder)
                 return;
 
-            dg1.CommitEdit(DataGridEditingUnit.Cell, true);
-            dg1.CommitEdit(DataGridEditingUnit.Row, true);
+            if (!CommitGridEdit())
+                return;
 
             var selectedItems = dg1.SelectedItems.Cast<GdItem>().Where(x => x.SdNumber != 1).ToList();
 
@@ -2103,8 +2107,8 @@ namespace GDMENUCardManager
 
         private void MenuItemAssignAltFolders_Click(object sender, RoutedEventArgs e)
         {
-            dg1.CommitEdit(DataGridEditingUnit.Cell, true);
-            dg1.CommitEdit(DataGridEditingUnit.Row, true);
+            if (!CommitGridEdit())
+                return;
 
             if (MenuKindSelected != MenuKind.openMenu)
             {
@@ -2454,13 +2458,26 @@ namespace GDMENUCardManager
             // Only record if we got a new value and it's different from old
             if (newValue != null && !Equals(oldValue, newValue))
             {
-                // LostFocus puts the old folder back when the new one is already an additional folder.
-                if (propertyName == nameof(GdItem.Folder) && newValue is string newFolder &&
-                    item.AlternativeFolders.Contains(GdItem.CleanFolderPath(newFolder)))
-                    return;
-
                 object committedValue = newValue;
-                if (propertyName == nameof(GdItem.ProductNumber))
+                if (propertyName == nameof(GdItem.Folder))
+                {
+                    // Commit once to the original item. A LostFocus binding could move the row
+                    // before validation or change the folder even when the edit was cancelled.
+                    var folder = GdItem.CleanFolderPath((string)newValue);
+                    if (string.IsNullOrEmpty(folder) && !_clearFolderOnEnter)
+                        return;
+                    if (folder == (oldValue as string ?? string.Empty))
+                        return;
+                    if (item.AlternativeFolders.Contains(folder))
+                    {
+                        MessageBox.Show(this, "This folder path is already assigned to this disc image as an additional folder path.",
+                            "Information", MessageBoxButton.OK, MessageBoxImage.None);
+                        return;
+                    }
+                    item.Folder = folder;
+                    committedValue = item.Folder;
+                }
+                else if (propertyName == nameof(GdItem.ProductNumber))
                 {
                     item.ProductNumber = newValue as string;
                     committedValue = item.ProductNumber;
@@ -2877,8 +2894,7 @@ namespace GDMENUCardManager
 
         private async Task<bool> PrepareSearch()
         {
-            if (IsBusy || Manager.ItemList.Count == 0 || string.IsNullOrWhiteSpace(Filter) ||
-                !dg1.CommitEdit(DataGridEditingUnit.Row, true))
+            if (IsBusy || Manager.ItemList.Count == 0 || string.IsNullOrWhiteSpace(Filter) || !CommitGridEdit())
                 return false;
 
             IsBusy = true;
@@ -2940,7 +2956,7 @@ namespace GDMENUCardManager
 
         private void ApplyFilterToGrid(string filterText)
         {
-            if (!dg1.CommitEdit(DataGridEditingUnit.Row, true))
+            if (!CommitGridEdit())
                 return;
 
             // Changing the search box later must not change the applied filter.
@@ -2988,91 +3004,18 @@ namespace GDMENUCardManager
 
         private void FolderComboBox_GotFocus(object sender, RoutedEventArgs e)
         {
-            // Refresh known folders list to include any newly typed values
             Manager.InitializeKnownFolders();
-
-            // Store the original folder value
-            if (sender is ComboBox comboBox && comboBox.DataContext is GdItem item)
-            {
-                _originalFolderValue = item.Folder;
-            }
         }
 
-        private void FolderComboBox_PreviewLostKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
+        private void FolderComboBox_PreviewKeyDown(object sender, KeyEventArgs e)
         {
-            // Grab the raw text before the LostFocus binding strips non-ASCII via CleanFolderPath.
-            if (sender is ComboBox comboBox)
-            {
-                _rawFolderText = comboBox.Text;
-            }
-        }
-
-        private void FolderComboBox_KeyDown(object sender, KeyEventArgs e)
-        {
-            if (e.Key == Key.Enter && sender is ComboBox comboBox && comboBox.DataContext is GdItem item)
-            {
-                // Validate printable ASCII
-                if (!string.IsNullOrWhiteSpace(comboBox.Text) && !Helper.IsValidPrintableAscii(comboBox.Text))
-                {
-                    MessageBox.Show(this,
-                        "Only printable ASCII characters (letters, numbers, and standard symbols) are supported by openMenu.",
-                        "Information", MessageBoxButton.OK, MessageBoxImage.None);
-                    comboBox.Text = _originalFolderValue ?? string.Empty;
-                    e.Handled = true;
-                    return;
-                }
-
-                // If user presses Enter on empty text, clear the folder value
-                if (string.IsNullOrWhiteSpace(comboBox.Text))
-                {
-                    item.Folder = string.Empty;
-                    _originalFolderValue = null;
-                    dg1.Focus();
-                    e.Handled = true;
-                }
-            }
-        }
-
-        private void FolderComboBox_LostFocus(object sender, RoutedEventArgs e)
-        {
-            if (sender is ComboBox comboBox && comboBox.DataContext is GdItem item)
-            {
-                // comboBox.Text is already ASCII-stripped by now, so use the raw text captured earlier
-                var textBeforeBinding = _rawFolderText ?? comboBox.Text;
-                _rawFolderText = null;
-
-                // If empty, restore original
-                if (string.IsNullOrWhiteSpace(textBeforeBinding) && !string.IsNullOrWhiteSpace(_originalFolderValue))
-                {
-                    item.Folder = _originalFolderValue;
-                    _originalFolderValue = null;
-                    return;
-                }
-
-                // Validate printable ASCII against the raw text
-                if (!Helper.IsValidPrintableAscii(textBeforeBinding))
-                {
-                    MessageBox.Show(this,
-                        "Only printable ASCII characters (letters, numbers, and standard symbols) are supported by openMenu.",
-                        "Information", MessageBoxButton.OK, MessageBoxImage.None);
-                    item.Folder = _originalFolderValue ?? string.Empty;
-                    comboBox.Text = _originalFolderValue ?? string.Empty;
-                    _originalFolderValue = null;
-                    return;
-                }
-
-                // Check if new folder value conflicts with an alt folder on this item
-                var newFolder = GdItem.CleanFolderPath(comboBox.Text) ?? string.Empty;
-                if (!string.IsNullOrEmpty(newFolder) && item.AlternativeFolders.Contains(newFolder))
-                {
-                    MessageBox.Show(this, "This folder path is already assigned to this disc image as an additional folder path.",
-                        "Information", MessageBoxButton.OK, MessageBoxImage.None);
-                    item.Folder = _originalFolderValue ?? string.Empty;
-                    comboBox.Text = _originalFolderValue ?? string.Empty;
-                }
-
-                _originalFolderValue = null;
-            }
+            // Only explicit Enter on an empty editor clears a folder. Tab or focus loss keeps it.
+            if (e.Key != Key.Enter || sender is not ComboBox box || !string.IsNullOrWhiteSpace(box.Text))
+                return;
+            e.Handled = true;
+            _clearFolderOnEnter = true;
+            try { CommitGridEdit(); }
+            finally { _clearFolderOnEnter = false; }
         }
 
         // Depth-first, so the nearest match in tree order wins.
