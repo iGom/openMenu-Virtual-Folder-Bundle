@@ -243,6 +243,9 @@ internal static partial class ViewSortChecks
         Expect(numbers);
         Check(history.CanRedo, "Sorting cleared Redo");
         Console.WriteLine("PASS S01-11 live edits, hidden keys, Sort List, Undo and Redo retention");
+#if WINDOWS
+        CheckInteraction();
+#endif
         CheckSave();
     }
 }
