@@ -2,20 +2,28 @@ using System;
 using System.Collections.Generic;
 using System.Collections.Specialized;
 using System.ComponentModel;
+using System.Linq;
 
 namespace GDMENUCardManager.Core
 {
-    // One display key. Equal keys keep the current card order in either direction.
+    // Pin menu entries once and break ties by card position only after the last key.
     public sealed class GameViewComparer : Comparer<GdItem>
     {
-        public string Member { get; }
-        public ListSortDirection Direction { get; }
+        private readonly GameSortKey[] _keys;
+        public IReadOnlyList<GameSortKey> Keys { get; }
+        public string Member => _keys[0].Member;
+        public ListSortDirection Direction => _keys[0].Direction;
         private readonly Dictionary<GdItem, int> _positions = new();
 
         public GameViewComparer(IList<GdItem> source, string member, ListSortDirection direction)
+            : this(source, new[] { new GameSortKey(member, direction) }) { }
+
+        public GameViewComparer(IList<GdItem> source, IEnumerable<GameSortKey> keys)
         {
-            Member = member;
-            Direction = direction;
+            _keys = keys.ToArray();
+            if (_keys.Length == 0)
+                throw new ArgumentException("At least one view sort key is required.", nameof(keys));
+            Keys = Array.AsReadOnly(_keys);
             UpdatePositions(source);
         }
 
@@ -41,12 +49,14 @@ namespace GDMENUCardManager.Core
         {
             get
             {
-                yield return Member;
-                if (Member != nameof(GdItem.SdNumber))
-                    yield return nameof(GdItem.SdNumber);
-                yield return nameof(GdItem.Ip);
-                if (Member == nameof(GdItem.HasArtwork))
-                    yield return nameof(GdItem.IsArchiveMetadataPending);
+                var properties = new HashSet<string> { nameof(GdItem.SdNumber), nameof(GdItem.Ip) };
+                foreach (var key in _keys)
+                {
+                    properties.Add(key.Member);
+                    if (key.Member == nameof(GdItem.HasArtwork))
+                        properties.Add(nameof(GdItem.IsArchiveMetadataPending));
+                }
+                return properties;
             }
         }
 
@@ -63,7 +73,20 @@ namespace GDMENUCardManager.Core
             if (xMenu != yMenu)
                 return xMenu ? -1 : 1;
 
-            int result = Member switch
+            foreach (var key in _keys)
+            {
+                int result = key.Compare(x, y);
+                if (result != 0)
+                    return result;
+            }
+            return _positions[x].CompareTo(_positions[y]);
+        }
+    }
+
+    public sealed record GameSortKey(string Member, ListSortDirection Direction)
+    {
+        internal int Compare(GdItem x, GdItem y) =>
+            Member switch
             {
                 nameof(GdItem.Location) => Text(x.Location, y.Location),
                 nameof(GdItem.SdNumber) => Value(x.SdNumber, y.SdNumber, x.IsNotOnSdCard, y.IsNotOnSdCard),
@@ -80,8 +103,6 @@ namespace GDMENUCardManager.Core
                 nameof(GdItem.ArchiveTypeDisplay) => Text(x.ArchiveTypeDisplay, y.ArchiveTypeDisplay),
                 _ => throw new ArgumentException("Unknown view sort member", nameof(Member))
             };
-            return result != 0 ? result : _positions[x].CompareTo(_positions[y]);
-        }
 
         private int Text(string x, string y) =>
             Value(x, y, string.IsNullOrWhiteSpace(x), string.IsNullOrWhiteSpace(y), StringComparer.OrdinalIgnoreCase);
