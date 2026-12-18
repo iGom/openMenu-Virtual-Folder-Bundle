@@ -12,7 +12,23 @@ namespace GDMENUCardManager
 {
     public partial class MainWindow
     {
-        private List<GameSortKey> _preferredOrder = new();
+        private string _preferencesPath;
+        private ViewPreferences _preferences = new();
+
+        private void LoadViewPreferences(string path)
+        {
+            _preferencesPath = path;
+            _preferences = ViewPreferences.Read(path,
+                dg1.Columns.Where(c => c.CanUserSort).Select(c => c.SortMemberPath));
+            ApplyAvailableKeys();
+        }
+
+        private void SaveViewPreferences()
+        {
+            if (_preferencesPath != null && !_preferences.Write(_preferencesPath))
+                ViewSortHint.Text = "  •  View settings could not be saved. Changes apply to this session.";
+        }
+
         public bool HasViewSort => _viewSort != null;
 
         private void DataGrid_Sorting(object sender, DataGridSortingEventArgs e)
@@ -50,8 +66,9 @@ namespace GDMENUCardManager
 
         private void SetViewOrder(List<GameSortKey> keys)
         {
-            _preferredOrder = keys;
+            _preferences.Sort = keys;
             ApplyAvailableKeys();
+            SaveViewPreferences();
         }
 
         private void ApplyAvailableKeys()
@@ -60,7 +77,7 @@ namespace GDMENUCardManager
             // unsupported keys without overwriting the user's saved openMenu order.
             var visible = dg1.Columns.Where(c => c.Visibility == Visibility.Visible && c.CanUserSort)
                 .Select(c => c.SortMemberPath).ToHashSet();
-            var keys = _preferredOrder.Where(k => visible.Contains(k.Member)).ToList();
+            var keys = _preferences.Sort.Where(k => visible.Contains(k.Member)).ToList();
             if (keys.SequenceEqual(_viewSort?.Keys ?? Array.Empty<GameSortKey>()))
                 return;
             if (!CommitGridEdit())

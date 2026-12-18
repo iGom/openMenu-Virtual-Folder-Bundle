@@ -270,6 +270,9 @@ namespace GDMENUCardManager
 
             this.Loaded += async (ss, ee) =>
             {
+                var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+                if (!string.IsNullOrEmpty(local))
+                    LoadViewPreferences(Path.Combine(local, "GDMENUCardManager", "view.json"));
                 await CheckConfigWritability();
 
                 HaveGDIShrinkBlacklist = File.Exists(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, Constants.GdiShrinkBlacklistFile));
