@@ -237,6 +237,19 @@ namespace GDMENUCardManager
 
         private readonly HashSet<GdItem> _searchItems = new();
 
+        public bool AutomaticFolderColors
+        {
+            get => _preferences.AutomaticFolderColors;
+            set
+            {
+                if (value == _preferences.AutomaticFolderColors)
+                    return;
+                _preferences.AutomaticFolderColors = value;
+                RaisePropertyChanged();
+                SaveViewPreferences();
+            }
+        }
+
         public bool IsArtworkEnabled
         {
             get { return !Manager.ArtworkDisabled; }

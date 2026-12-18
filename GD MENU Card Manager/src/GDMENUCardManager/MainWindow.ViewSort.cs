@@ -21,6 +21,7 @@ namespace GDMENUCardManager
             _preferences = ViewPreferences.Read(path,
                 dg1.Columns.Where(c => c.CanUserSort).Select(c => c.SortMemberPath));
             ApplyAvailableKeys();
+            RaisePropertyChanged(nameof(AutomaticFolderColors));
         }
 
         private void SaveViewPreferences()

@@ -20,6 +20,7 @@ namespace GDMENUCardManager
         };
 
         public List<GameSortKey> Sort { get; set; } = new();
+        public bool AutomaticFolderColors { get; set; } = true;
 
         public static ViewPreferences Read(string path, IEnumerable<string> members)
         {
