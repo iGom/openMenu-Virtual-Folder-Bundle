@@ -1,10 +1,10 @@
-# Stage 02 — WPF grid integration
+# Stage 03 — WPF multi-column view sorting
 
-Stage 01B passed the owner's normal use test. The Windows workflow publishes one WPF x64 build when a completed stage updates this file. Intermediate commits leave the workflow idle.
+The Windows workflow publishes one WPF x64 build when a completed stage updates this file. Intermediate commits leave the workflow idle.
 
 ## Expected order
 
-Click a data header for ascending, descending and then card order. Switching headers starts over at ascending. The current filter survives the third click. Menu rows (SD 01 or a recognized menu disc) stay first when visible. Unavailable keys stay last in either direction. Ties follow the current card order.
+Click a single header for ascending, descending and then card order. Shift+click adds another key, reverses it or removes it. Numbers show the priority of active keys. A plain click replaces multiple keys with the clicked column in ascending order. Clear sort restores card order and keeps the active filter. Menu rows (SD 01 or a recognized menu disc) stay first when visible. Unavailable keys stay last in either direction. Ties follow the current card order.
 
 | Header | Comparison |
 | --- | --- |
@@ -17,7 +17,7 @@ Click a data header for ascending, descending and then card order. Switching hea
 | Disc | Numeric disc number, then numeric total |
 | Region | Normalized JUE code |
 
-Switching to gdMenu clears a sort on Folder, Artwork or Type. Sort List remains an explicit card-order command. Active sorting or filtering disables moves, indexed drops and sorting a selection.
+The WPF client saves the preferred keys and directions in `%LOCALAPPDATA%\GDMENUCardManager\view.json`. Switching to gdMenu temporarily omits Folder, Artwork and Type. Returning to openMenu restores them unless the user changed the sort. Sort List remains an explicit card-order command. Active sorting or filtering disables moves, indexed drops and sorting a selection.
 
 ## Automated checks
 
@@ -26,3 +26,5 @@ The WPF job constructs the application grid without starting drive detection. S0
 S02 covers the search and filter commands, live title and serial matches, folder edit commit and cancellation, selection after Undo/Redo, safe removal, movement after reset and multi-row drops. The tests call the WPF handlers directly and resolve the internal drop handler from the running window assembly. They do not simulate physical input.
 
 Only committed cell edits change the game. Use Enter on an empty folder editor to clear the folder. Search text can change independently of the applied filter. Filter changes preserve the card's Undo and Redo stacks.
+
+S03 checks a three-key order, live changes to secondary keys, priority indicators, reduced keys in gdMenu, clearing the sort under a filter, a settings round trip and invalid input. The save comparison uses Folder descending and Title ascending in the sorted view.
