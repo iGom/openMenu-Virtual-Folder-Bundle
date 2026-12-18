@@ -4,7 +4,7 @@ on:
   push:
     branches: [stage/01a-wpf-view-sort]
     paths:
-      # Update the acceptance checklist only when the stage is ready to test.
+      # Publish one Windows build only when a completed stage updates its notes.
       - 'GD MENU Card Manager/tests/view-sort/Stage.md'
 
 permissions:
@@ -67,7 +67,10 @@ jobs:
             $archive.Dispose()
           }
           $short = $env:GITHUB_SHA.Substring(0, 7)
-          "PACKAGE=GDMENUCardManager-Stage01B-WPF-win-x64-$short" >> $env:GITHUB_ENV
+          $title = Get-Content -LiteralPath 'tests/view-sort/Stage.md' -TotalCount 1
+          if ($title -notmatch '^# Stage ([0-9]{2}[A-Z]?) ') { throw 'Missing stage ID' }
+          $stage = $Matches[1]
+          "PACKAGE=GDMENUCardManager-Stage$stage-WPF-win-x64-$short" >> $env:GITHUB_ENV
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ env.PACKAGE }}
