@@ -1,4 +1,4 @@
-# Stage 03 — WPF multi-column view sorting
+# Stage 04 — Automatic folder colors in WPF
 
 The Windows workflow publishes one WPF x64 build when a completed stage updates this file. Intermediate commits leave the workflow idle.
 
@@ -19,6 +19,12 @@ Click a single header for ascending, descending and then card order. Shift+click
 
 The WPF client saves the preferred keys and directions in `%LOCALAPPDATA%\GDMENUCardManager\view.json`. Switching to gdMenu temporarily omits Folder, Artwork and Type. Returning to openMenu restores them unless the user changed the sort. Sort List remains an explicit card-order command. Active sorting or filtering disables moves, indexed drops and sorting a selection.
 
+## Automatic folder colors
+
+Folder colors is on by default in openMenu. It colors each row from the full, normalized primary folder path using a stable case-sensitive hash. Additional folders, serials and SD positions do not determine the color. Renaming a folder recalculates its tint. Folders can share a tint. The menu, games without a primary folder, gdMenu and high-contrast mode keep the system background. Selection takes priority over search, which takes priority over the folder tint.
+
+The switch persists alongside the view sort settings for this Windows user. Disabling it leaves the card and the sort order untouched.
+
 ## Automated checks
 
 The WPF job constructs the application grid without starting drive detection. S01 checks all header cycles, source identities, SD numbers, selection, filtering, edits, menu modes, Sort List and history. S01-13 compares two real Manager.Save calls on synthetic directories, including the generated menu, disc list, sidecars and image markers.
@@ -28,3 +34,5 @@ S02 covers the search and filter commands, live title and serial matches, folder
 Only committed cell edits change the game. Use Enter on an empty folder editor to clear the folder. Search text can change independently of the applied filter. Filter changes preserve the card's Undo and Redo stacks.
 
 S03 checks a three-key order, live changes to secondary keys, priority indicators, reduced keys in gdMenu, clearing the sort under a filter, a settings round trip and invalid input. The save comparison uses Folder descending and Title ascending in the sorted view.
+
+S04 checks known colors for light and dark backgrounds and lays out the WPF grid to inspect row brushes, header priority numbers, mode changes, selection and search. A temporary settings file checks that the color switch and sort keys survive together.

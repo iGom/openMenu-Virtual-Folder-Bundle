@@ -1,16 +1,37 @@
 #if WINDOWS
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using GDMENUCardManager.Core;
 using System.Windows.Media;
 using GDMENUCardManager;
 
 internal static partial class ViewSortChecks
 {
+    private static IEnumerable<DependencyObject> Visuals(DependencyObject parent)
+    {
+        for (int i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
+        {
+            var child = VisualTreeHelper.GetChild(parent, i);
+            yield return child;
+            foreach (var next in Visuals(child))
+                yield return next;
+        }
+    }
+
+    private static void CheckHeader(string member, string rank)
+    {
+        var header = Visuals(grid).OfType<DataGridColumnHeader>()
+            .Single(h => h.Column?.SortMemberPath == member);
+        Check(Visuals(header).OfType<TextBlock>().Any(t => t.Text == rank),
+            "Missing rendered priority for " + member);
+    }
+
     private static Color RowBackground(GdItem item)
     {
         Pump();
@@ -49,6 +70,8 @@ internal static partial class ViewSortChecks
         Extend(nameof(GdItem.Name));
         Expect(1, 4, 3, 2, 0);
         Check(RowBackground(a) == arcade, "Display order changed color");
+        CheckHeader(nameof(GdItem.Folder), "1");
+        CheckHeader(nameof(GdItem.Name), "2");
         a.AlternativeFolders.Clear();
         a.Folder = c.Folder;
         Check(RowBackground(a) == RowBackground(c), "Folder reassignment did not recolor");
