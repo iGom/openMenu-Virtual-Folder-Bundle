@@ -1149,7 +1149,7 @@ namespace GDMENUCardManager
                 return;
             }
 
-            DragDropHandler.DragOver(dropInfo);
+            DragDropHandler.DragOver(dropInfo, Manager);
         }
 
         async void IDropTarget.Drop(IDropInfo dropInfo)
@@ -1157,9 +1157,10 @@ namespace GDMENUCardManager
             if (dropInfo == null)
                 return;
 
-            if (!CanReorder)
+            if (!CanReorder || !CommitGridEdit())
                 return;
 
+            var selected = dg1.SelectedItems.Cast<GdItem>().ToArray();
             IsBusy = true;
             ProgressWindow progressWindow = null;
             try
@@ -1206,6 +1207,7 @@ namespace GDMENUCardManager
                             OldOrder = result.OldOrder,
                             NewOrder = result.NewOrder
                         });
+                        RestoreSelection(selected);
                     }
                     else if (result.IsAdd && result.AddedItems.Count > 0)
                     {

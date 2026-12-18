@@ -6,7 +6,6 @@ using System.Threading.Tasks;
 using System.Windows;
 using GDMENUCardManager.Core;
 using GongSolutions.Wpf.DragDrop;
-using GongSolutions.Wpf.DragDrop.Utilities;
 
 namespace GDMENUCardManager
 {
@@ -22,49 +21,55 @@ namespace GDMENUCardManager
 
     internal static class DragDropHandler
     {
-        public static void DragOver(IDropInfo dropInfo)
+        private static bool IsMenu(GdItem item) => item.SdNumber == 1 || item.IsMenuItem;
+
+        private static bool CanInsert(ObservableCollection<GdItem> items, int index) =>
+            index >= 0 && index <= items.Count && (index > 0 || items.Count == 0 || !IsMenu(items[0]));
+
+        public static void DragOver(IDropInfo dropInfo, Manager manager)
         {
+            dropInfo.Effects = DragDropEffects.None;
+            if (!CanInsert(manager.ItemList, dropInfo.UnfilteredInsertIndex))
+                return;
+
             if (dropInfo.DragInfo == null)
             {
                 if (dropInfo.Data is DataObject data && data.ContainsFileDropList())
-                {
-                    // Don't allow dropping external files at position 0 (menu item slot)
-                    if (dropInfo.UnfilteredInsertIndex == 0 &&
-                        dropInfo.TargetCollection is ObservableCollection<GdItem> targetList &&
-                        targetList.Count > 0 && targetList[0].IsMenuItem)
-                    {
-                        dropInfo.Effects = DragDropEffects.None;
-                    }
-                    else
-                    {
-                        dropInfo.Effects = DragDropEffects.Copy;
-                    }
-                }
+                    dropInfo.Effects = DragDropEffects.Copy;
             }
             else if (DefaultDropHandler.CanAcceptData(dropInfo))
             {
-                // Check if the dragged item is a menu item
-                var draggedItems = DefaultDropHandler.ExtractData(dropInfo.Data).OfType<GdItem>().ToList();
-                bool hasMenuItem = draggedItems.Any(item => item.Ip?.Name == "GDMENU" || item.Ip?.Name == "openMenu");
-
-                if (hasMenuItem)
-                {
-                    // Don't allow dragging menu items
-                    dropInfo.Effects = DragDropEffects.None;
-                }
-                else if (dropInfo.UnfilteredInsertIndex == 0)
-                {
-                    // Don't allow dropping items at position 0 (would push menu down)
-                    dropInfo.Effects = DragDropEffects.None;
-                }
-                else
-                {
+                var games = DefaultDropHandler.ExtractData(dropInfo.Data).OfType<GdItem>();
+                if (!games.Any(IsMenu))
                     dropInfo.Effects = DragDropEffects.Move;
-                }
             }
 
             if (dropInfo.Effects != DragDropEffects.None)
                 dropInfo.DropTargetAdorner = DropTargetAdorners.Insert;
+        }
+
+        internal static DropResult Reorder(ObservableCollection<GdItem> items, IEnumerable<GdItem> dragged, int index)
+        {
+            // Gong supplies the selection in click order, possibly from an earlier sorted view.
+            var selection = dragged.ToHashSet();
+            if (!CanInsert(items, index) || selection.Count == 0 || selection.Any(IsMenu))
+                return null;
+            var moved = items.Where(selection.Contains).ToList();
+            if (moved.Count != selection.Count)
+                return null;
+
+            int target = index - items.Take(index).Count(selection.Contains);
+            var order = items.Where(item => !selection.Contains(item)).ToList();
+            order.InsertRange(target, moved);
+            if (order.SequenceEqual(items))
+                return null;
+
+            var result = new DropResult { IsReorder = true, OldOrder = items.ToList(), NewOrder = order };
+            foreach (var game in moved)
+                items.Remove(game);
+            foreach (var game in moved)
+                items.Insert(target++, game);
+            return result;
         }
 
         public static async Task<DropResult> Drop(IDropInfo dropInfo, Manager manager, Func<int, IProgress<string>> addProgressFactory = null)
@@ -73,7 +78,8 @@ namespace GDMENUCardManager
             var result = new DropResult();
 
             var insertIndex = dropInfo.UnfilteredInsertIndex;
-            var destinationList = dropInfo.TargetCollection.TryGetList();
+            if (!CanInsert(manager.ItemList, insertIndex))
+                return null;
 
             if (dropInfo.DragInfo == null)
             {
@@ -100,41 +106,8 @@ namespace GDMENUCardManager
             }
             else
             {
-                // Internal reorder
-                result.IsReorder = true;
-
-                // Capture old order before reorder
-                if (destinationList is ObservableCollection<GdItem> gdItemList)
-                {
-                    result.OldOrder = new List<GdItem>(gdItemList);
-                }
-
-                var data = DefaultDropHandler.ExtractData(dropInfo.Data).OfType<object>().ToList();
-
-                var sourceList = dropInfo.DragInfo.SourceCollection.TryGetList();
-                if (sourceList != null)
-                {
-                    foreach (var o in data)
-                    {
-                        var index = sourceList.IndexOf(o);
-                        if (index != -1)
-                        {
-                            sourceList.RemoveAt(index);
-                            if (destinationList != null && Equals(sourceList, destinationList) && index < insertIndex)
-                                --insertIndex;
-                        }
-                    }
-                }
-
-                if (destinationList != null)
-                    foreach (var o in data)
-                        destinationList.Insert(insertIndex++, o);
-
-                // Capture new order after reorder
-                if (destinationList is ObservableCollection<GdItem> gdItemListAfter)
-                {
-                    result.NewOrder = new List<GdItem>(gdItemListAfter);
-                }
+                return Reorder(manager.ItemList,
+                    DefaultDropHandler.ExtractData(dropInfo.Data).OfType<GdItem>(), insertIndex);
             }
 
             if (invalid.Any())
