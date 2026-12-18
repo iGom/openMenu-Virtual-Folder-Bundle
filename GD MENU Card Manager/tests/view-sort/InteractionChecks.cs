@@ -101,7 +101,7 @@ internal static partial class ViewSortChecks
         Expect(1, 2, 3, 4);
         Console.WriteLine("PASS S02-03 removal, menu protection, source moves and selection across Undo/Redo");
 
-        var reorder = typeof(MainWindow).Assembly.GetType("GDMENUCardManager.DragDropHandler")
+        var reorder = window.GetType().Assembly.GetType("GDMENUCardManager.DragDropHandler")
             .GetMethod("Reorder", BindingFlags.Static | BindingFlags.NonPublic);
         object Drop(int index, params GdItem[] rows) => reorder.Invoke(null, new object[] { items, rows, index });
         Check(Drop(0, b) == null && Drop(3, menu) == null && Drop(2, b, a) == null &&

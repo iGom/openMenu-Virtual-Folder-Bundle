@@ -23,6 +23,6 @@ Switching to gdMenu clears a sort on Folder, Artwork or Type. Sort List remains 
 
 The WPF job constructs the application grid without starting drive detection. S01 checks all header cycles, source identities, SD numbers, selection, filtering, edits, menu modes, Sort List and history. S01-13 compares two real Manager.Save calls on synthetic directories, including the generated menu, disc list, sidecars and image markers.
 
-S02 covers the search and filter commands, live title and serial matches, folder edit commit and cancellation, selection after Undo/Redo, safe removal, movement after reset and multi-row drops. The tests call the WPF handlers and drop logic directly. They do not simulate physical input.
+S02 covers the search and filter commands, live title and serial matches, folder edit commit and cancellation, selection after Undo/Redo, safe removal, movement after reset and multi-row drops. The tests call the WPF handlers directly and resolve the internal drop handler from the running window assembly. They do not simulate physical input.
 
 Only committed cell edits change the game. Use Enter on an empty folder editor to clear the folder. Search text can change independently of the applied filter. Filter changes preserve the card's Undo and Redo stacks.
