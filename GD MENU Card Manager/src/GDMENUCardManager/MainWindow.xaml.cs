@@ -376,73 +376,11 @@ namespace GDMENUCardManager
             if (dg1?.Columns == null)
                 return;
 
-            // Find columns by iterating and checking their Header
-            DataGridColumn folderColumn = null;
-            DataGridColumn typeColumn = null;
-            DataGridColumn artColumn = null;
-            DataGridTextColumn discColumn = null;
-
-            foreach (var col in dg1.Columns)
-            {
-                if (col.Header?.ToString() == "Folder")
-                    folderColumn = col;
-                else if (col is DataGridTemplateColumn templateCol && templateCol.Header?.ToString() == "Type")
-                    typeColumn = col;
-                else if (col is DataGridTextColumn discTextCol && discTextCol.Header?.ToString() == "Disc")
-                    discColumn = discTextCol;
-                else if (col.Header?.ToString() == "Artwork")
-                    artColumn = col;
-            }
-
-            if (MenuKindSelected != MenuKind.openMenu && _viewSort != null)
-            {
-                var hidden = new[] { folderColumn, typeColumn, artColumn }
-                    .FirstOrDefault(column => column?.SortDirection != null);
-                if (hidden != null)
-                {
-                    if (!dg1.CommitEdit(DataGridEditingUnit.Row, true))
-                        dg1.CancelEdit(DataGridEditingUnit.Row);
-                    ApplyViewSort(hidden, null);
-                }
-            }
-
-            if (folderColumn != null)
-            {
-                if (MenuKindSelected == MenuKind.openMenu)
-                {
-                    folderColumn.Visibility = Visibility.Visible;
-                    folderColumn.Width = new DataGridLength(1, DataGridLengthUnitType.Star);
-                }
-                else
-                {
-                    folderColumn.Visibility = Visibility.Collapsed;
-                }
-            }
-
-            if (typeColumn != null)
-            {
-                if (MenuKindSelected == MenuKind.openMenu)
-                {
-                    typeColumn.Visibility = Visibility.Visible;
-                }
-                else
-                {
-                    typeColumn.Visibility = Visibility.Collapsed;
-                }
-            }
-
-            // Art column: only visible in openMenu mode
-            if (artColumn != null)
-            {
-                bool showArt = MenuKindSelected == MenuKind.openMenu;
-                artColumn.Visibility = showArt ? Visibility.Visible : Visibility.Collapsed;
-            }
-
-            if (discColumn != null)
-            {
-                // Make Disc column editable only in openMenu mode
-                discColumn.IsReadOnly = (MenuKindSelected != MenuKind.openMenu);
-            }
+            bool openMenu = MenuKindSelected == MenuKind.openMenu;
+            var visibility = openMenu ? Visibility.Visible : Visibility.Collapsed;
+            FolderColumn.Visibility = TypeColumn.Visibility = ArtColumn.Visibility = visibility;
+            DiscColumn.IsReadOnly = !openMenu;
+            ApplyAvailableKeys();
         }
 
         private void UpdateSortButtonTooltip()
@@ -455,43 +393,6 @@ namespace GDMENUCardManager
 
         private bool CommitGridEdit() =>
             dg1.CommitEdit(DataGridEditingUnit.Cell, true) && dg1.CommitEdit(DataGridEditingUnit.Row, true);
-
-        private void DataGrid_Sorting(object sender, DataGridSortingEventArgs e)
-        {
-            e.Handled = true;
-            if (!CommitGridEdit())
-                return;
-            ApplyViewSort(e.Column, GameViewComparer.NextDirection(e.Column.SortDirection));
-        }
-
-        private void ApplyViewSort(DataGridColumn column, ListSortDirection? direction)
-        {
-            // Search and filtering already use this view. Keep the binding and the GdItem instances.
-            var view = (ListCollectionView)CollectionViewSource.GetDefaultView(Manager.ItemList);
-            using (view.DeferRefresh())
-            {
-                _viewSort = direction.HasValue
-                    ? new GameViewComparer(Manager.ItemList, column.SortMemberPath, direction.Value)
-                    : null;
-                view.CustomSort = _viewSort;
-                view.LiveSortingProperties.Clear();
-                if (_viewSort != null)
-                {
-                    foreach (var property in _viewSort.LiveProperties)
-                        view.LiveSortingProperties.Add(property);
-                }
-                view.IsLiveSorting = direction.HasValue;
-            }
-
-            // Always show a single key, even if Shift was held.
-            foreach (var other in dg1.Columns)
-                other.SortDirection = other == column ? direction : null;
-
-            ViewSortHint.Text = direction.HasValue
-                ? "  •  Display order only. A third click on the same header shows the save order."
-                : string.Empty;
-            RaisePropertyChanged(nameof(CanReorder));
-        }
 
         private void ItemList_CollectionChanged(object sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
         {
