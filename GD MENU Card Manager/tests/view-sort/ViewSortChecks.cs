@@ -249,5 +249,8 @@ internal static partial class ViewSortChecks
         CheckPalette();
 #endif
         CheckSave();
+#if WINDOWS
+        CheckRowColors();
+#endif
     }
 }
