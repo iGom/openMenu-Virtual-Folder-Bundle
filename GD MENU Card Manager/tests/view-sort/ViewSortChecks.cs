@@ -246,6 +246,7 @@ internal static partial class ViewSortChecks
 #if WINDOWS
         CheckInteraction();
         CheckMultiSort();
+        CheckPalette();
 #endif
         CheckSave();
     }
