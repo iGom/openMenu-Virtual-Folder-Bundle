@@ -245,6 +245,7 @@ internal static partial class ViewSortChecks
         Console.WriteLine("PASS S01-11 live edits, hidden keys, Sort List, Undo and Redo retention");
 #if WINDOWS
         CheckInteraction();
+        CheckMultiSort();
 #endif
         CheckSave();
     }

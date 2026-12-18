@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -80,7 +81,14 @@ internal static partial class ViewSortChecks
         Expect(2, 10, 100);
         if (sorted)
         {
+#if WINDOWS
+            // RPG first, then the two Arcade games in title order.
+            Sort(nameof(GdItem.Folder));
+            Sort(nameof(GdItem.Folder), ListSortDirection.Descending);
+            Extend(nameof(GdItem.Name));
+#else
             Sort(nameof(GdItem.Name));
+#endif
             Expect(10, 100, 2);
         }
 
