@@ -58,8 +58,7 @@ internal static partial class ViewSortChecks
                     "Theme missing in " + w.GetType().Name);
             Check(ColorOf(((TextBox)picker.FindName("Hex")).Background) == dark && picker.Rgb == 0xfffbeb &&
                 ColorOf(((ListBox)manager.FindName("Entries")).Background) == dark, "Picker or manager fields");
-            CheckTemplates(theme, slider);
-            Console.WriteLine("PASS S08-03 live theme bindings, dialog surfaces, inputs, menus, scrollbars and headers");
+            Console.WriteLine("PASS S08-03 live theme bindings, dialog surfaces and picker colors");
 
             var distinct = Enumerable.Range(0, 4).Select(i =>
             {
@@ -126,6 +125,9 @@ internal static partial class ViewSortChecks
             Check(Card.ItemList.SequenceEqual(rows) && !Card.UndoManager.CanUndo && !Card.UndoManager.CanRedo,
                 "Changing appearance changed the card");
             Console.WriteLine("PASS S08-06 simulated Windows appearance and high contrast transitions, source and history");
+            Select(game);
+            CheckTemplates(dialog, theme, slider);
+            Console.WriteLine("PASS S08-03b context menu reopening, nested commands, editors, scrollbars and header grips");
         }
         finally
         {
@@ -135,20 +137,42 @@ internal static partial class ViewSortChecks
         }
     }
 
-    private static void CheckTemplates(ComboBox theme, Slider slider)
+    private static void CheckTemplates(Window dialog, ComboBox theme, Slider slider)
     {
         Check(grid.TryFindResource(new ComponentResourceKey(typeof(DataGrid), "DataGridSelectAllButtonStyle"))
             is Style, "Grid selection corner resource");
         var menu = (ContextMenu)grid.FindResource("rowmenu");
         var sub = menu.Items.OfType<MenuItem>().Single(item => item.Name == "RowColorMenu");
+        // Simulate menu lifecycle events and lay out actual containers without a desktop popup.
+        foreach (string choice in new[] { "Light", "Dark" })
+        {
+            window.Theme = choice;
+            menu.RaiseEvent(new RoutedEventArgs(ContextMenu.OpenedEvent, menu));
+            try
+            {
+                Layout(menu);
+                Check(ColorOf(menu.Background) == ThemeColor("Surface"),
+                    $"{choice} context menu surface {menu.Background}, expected {ThemeColor("Surface")}");
+                Check(sub.Visibility == Visibility.Visible && sub.Template.FindName("PART_Popup", sub) is Popup,
+                    $"Submenu template missing in {choice}, visibility {sub.Visibility}");
+            }
+            finally { menu.RaiseEvent(new RoutedEventArgs(ContextMenu.ClosedEvent, menu)); }
+        }
+
+        static void Layout(FrameworkElement control)
+        {
+            control.Measure(new Size(750, 800));
+            control.Arrange(new Rect(control.DesiredSize));
+            control.UpdateLayout();
+            Pump();
+        }
+
         var editor = new ComboBox { IsEditable = true, Text = "Arcade" };
         var bar = new ScrollBar { Orientation = Orientation.Horizontal };
         var header = Visuals(grid).OfType<DataGridColumnHeader>()
             .Single(h => h.Column?.SortMemberPath == nameof(GdItem.SdNumber));
-        foreach (var control in new Control[] { menu, sub, editor, bar, header, theme, slider })
-            control.ApplyTemplate();
-        Check(ColorOf(menu.Background) == ThemeColor("Surface") &&
-            sub.Template.FindName("PART_Popup", sub) is Popup, "Context or submenu template");
+        Layout(new StackPanel { Children = { editor, bar } });
+        Layout((FrameworkElement)dialog.Content);
         Check(ColorOf(header.Background) == ThemeColor("Surface") &&
             header.Template.FindName("PART_RightHeaderGripper", header) is Thumb, "Header or resize grip");
         Check(bar.Template.FindName("PART_Track", bar) is Track track && !track.IsDirectionReversed &&
