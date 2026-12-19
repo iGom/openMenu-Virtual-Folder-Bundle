@@ -34,7 +34,7 @@
                       DragLeave="TreeView_DragLeave"
                       Drop="TreeView_Drop">
                 <TreeView.ItemContainerStyle>
-                    <Style TargetType="TreeViewItem">
+                    <Style TargetType="TreeViewItem" BasedOn="{StaticResource {x:Type TreeViewItem}}">
                         <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}"/>
                         <EventSetter Event="MouseDoubleClick" Handler="TreeViewItem_MouseDoubleClick"/>
                     </Style>
@@ -58,6 +58,7 @@
                         <HierarchicalDataTemplate.Triggers>
                             <DataTrigger Binding="{Binding IsDropTarget}" Value="True">
                                 <Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource Theme.Hover}"/>
+                                <Setter TargetName="ItemBorder" Property="TextElement.Foreground" Value="{DynamicResource Theme.Text}"/>
                                 <Setter TargetName="ItemBorder" Property="BorderBrush" Value="{DynamicResource Theme.Accent}"/>
                                 <Setter TargetName="ItemBorder" Property="BorderThickness" Value="1"/>
                             </DataTrigger>

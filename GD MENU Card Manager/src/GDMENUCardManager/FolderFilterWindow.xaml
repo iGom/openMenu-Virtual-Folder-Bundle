@@ -28,7 +28,7 @@
         <ListBox x:Name="Folders" ScrollViewer.HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch">
             <ListBox.ItemTemplate>
                 <DataTemplate>
-                    <CheckBox IsChecked="{Binding Chosen, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Padding="5,1">
+                    <CheckBox Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" IsChecked="{Binding Chosen, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Padding="5,1">
                         <TextBlock Text="{Binding Label}" ToolTip="{Binding Label}" TextTrimming="CharacterEllipsis"/>
                     </CheckBox>
                 </DataTemplate>
