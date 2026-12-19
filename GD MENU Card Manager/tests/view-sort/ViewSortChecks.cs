@@ -252,6 +252,7 @@ internal static partial class ViewSortChecks
 #if WINDOWS
         CheckRowColors();
         CheckManualColors();
+        CheckFolderFilter();
 #endif
     }
 }
