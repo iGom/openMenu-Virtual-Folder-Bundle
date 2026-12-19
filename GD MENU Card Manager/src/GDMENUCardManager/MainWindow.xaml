@@ -329,7 +329,8 @@
                         <Style TargetType="DataGridRow" BasedOn="{StaticResource {x:Type DataGridRow}}">
                             <Setter Property="ContextMenu" Value="{StaticResource rowmenu}" />
                             <Setter Property="Foreground" Value="{Binding Background, RelativeSource={RelativeSource Self}, Converter={StaticResource RowText}}"/>
-                            <Setter Property="Background">
+                            <Setter Property="Background" Value="{Binding Path=(local:FolderColorConverter.TintBrush), RelativeSource={RelativeSource Self}}"/>
+                            <Setter Property="local:FolderColorConverter.TintBrush">
                                 <Setter.Value>
                                     <MultiBinding Converter="{StaticResource FolderColor}" Mode="OneWay">
                                         <Binding/>
@@ -343,6 +344,9 @@
                                 </Setter.Value>
                             </Setter>
                             <Style.Triggers>
+                                <DataTrigger Binding="{Binding DataContext.ColorScope, RelativeSource={RelativeSource AncestorType=DataGrid}}" Value="Folder cell">
+                                    <Setter Property="Background" Value="{DynamicResource Theme.Field}"/>
+                                </DataTrigger>
                                 <!-- Disable context menu for menu entry (folder 01) -->
                                 <DataTrigger Binding="{Binding SdNumber}" Value="1">
                                     <Setter Property="ContextMenu" Value="{x:Null}" />
@@ -392,6 +396,21 @@
                             </DataGridTemplateColumn.CellEditingTemplate>
                         </DataGridTemplateColumn>
                         <DataGridTemplateColumn x:Name="FolderColumn" Header="Folder" CanUserSort="True" SortMemberPath="Folder" Width="1*" Visibility="Collapsed">
+                            <DataGridTemplateColumn.CellStyle>
+                                <Style TargetType="DataGridCell" BasedOn="{StaticResource {x:Type DataGridCell}}">
+                                    <Style.Triggers>
+                                        <MultiDataTrigger>
+                                            <MultiDataTrigger.Conditions>
+                                                <Condition Binding="{Binding DataContext.ColorScope, RelativeSource={RelativeSource AncestorType=DataGrid}}" Value="Folder cell"/>
+                                                <Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=DataGridRow}}" Value="False"/>
+                                                <Condition Binding="{Binding IsMatch}" Value="False"/>
+                                            </MultiDataTrigger.Conditions>
+                                            <Setter Property="Background" Value="{Binding Path=(local:FolderColorConverter.TintBrush), RelativeSource={RelativeSource AncestorType=DataGridRow}}"/>
+                                            <Setter Property="Foreground" Value="{Binding Background, RelativeSource={RelativeSource Self}, Converter={StaticResource RowText}}"/>
+                                        </MultiDataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </DataGridTemplateColumn.CellStyle>
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <TextBlock Text="{Binding Folder, Mode=OneWay}" VerticalAlignment="Center"/>

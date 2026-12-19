@@ -30,6 +30,42 @@ namespace GDMENUCardManager
         public int ColorRevision { get; private set; }
         internal uint PaletteSeed => _preferences.PaletteSeed;
 
+        public int ColorIntensity
+        {
+            get => _preferences.ColorIntensity;
+            set
+            {
+                if (value is < 0 or > 100 || value == ColorIntensity)
+                    return;
+                _preferences.ColorIntensity = value;
+                RefreshColors();
+            }
+        }
+
+        public string ColorScope
+        {
+            get => _preferences.ColorScope;
+            set
+            {
+                if (value is not ("Whole row" or "Folder cell") || value == ColorScope)
+                    return;
+                _preferences.ColorScope = value;
+                RefreshColors();
+            }
+        }
+
+        public string ColorPalette
+        {
+            get => _preferences.ColorPalette;
+            set
+            {
+                if (value is not ("Classic" or "Vivid" or "Warm" or "Cool") || value == ColorPalette)
+                    return;
+                _preferences.ColorPalette = value;
+                RefreshColors();
+            }
+        }
+
         // Preserve the stage 04 preference. Disabled wins over the manual-only setting.
         public int ColorMode
         {
@@ -54,6 +90,9 @@ namespace GDMENUCardManager
         {
             ColorRevision++;
             RaisePropertyChanged(nameof(ColorMode));
+            RaisePropertyChanged(nameof(ColorScope));
+            RaisePropertyChanged(nameof(ColorIntensity));
+            RaisePropertyChanged(nameof(ColorPalette));
             RaisePropertyChanged(nameof(AutomaticFolderColors));
             RaisePropertyChanged(nameof(ColorRevision));
             if (save)

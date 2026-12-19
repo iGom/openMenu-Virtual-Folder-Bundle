@@ -23,6 +23,9 @@ namespace GDMENUCardManager
         public bool AutomaticFolderColors { get; set; } = true;
         public bool ManualColorsOnly { get; set; }
         public string Theme { get; set; } = "System";
+        public int ColorIntensity { get; set; } = 100;
+        public string ColorScope { get; set; } = "Whole row";
+        public string ColorPalette { get; set; } = "Classic";
         public uint PaletteSeed { get; set; }
         public Dictionary<string, int> FolderColors { get; set; } = new(StringComparer.Ordinal);
         public List<ItemColor> ItemColors { get; set; } = new();
@@ -40,6 +43,12 @@ namespace GDMENUCardManager
                 var preferences = JsonSerializer.Deserialize<ViewPreferences>(stream, Format) ?? new ViewPreferences();
                 if (preferences.Theme is not ("Light" or "Dark"))
                     preferences.Theme = "System";
+                if (preferences.ColorIntensity is < 0 or > 100)
+                    preferences.ColorIntensity = 100;
+                if (preferences.ColorScope != "Folder cell")
+                    preferences.ColorScope = "Whole row";
+                if (preferences.ColorPalette is not ("Vivid" or "Warm" or "Cool"))
+                    preferences.ColorPalette = "Classic";
                 var allowed = members.ToHashSet(StringComparer.Ordinal);
                 preferences.Sort = (preferences.Sort ?? new List<GameSortKey>())
                     .Where(key => key != null && Enum.IsDefined(typeof(ListSortDirection), key.Direction)
