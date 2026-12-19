@@ -164,7 +164,9 @@
                     </TextBlock>
                     <Button Margin="8,0,0,0" Padding="6,0" Click="ClearViewSort_Click"
                             Visibility="{Binding HasViewSort, Converter={StaticResource BoolToVisibleOrCollapsed}}"
-                            ToolTip="Show the save order without clearing the current filter">Clear sort</Button>
+                            ToolTip="Clear header sorting and keep the current filters and groups">Clear sort</Button>
+                    <Button Margin="8,0,0,0" Padding="7,1" Click="Appearance_Click"
+                            ToolTip="Application theme, color intensity, scope and automatic palette">Appearance…</Button>
                 </StackPanel>
             </GroupBox.Header>
             <DockPanel>

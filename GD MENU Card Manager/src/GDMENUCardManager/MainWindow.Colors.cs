@@ -24,6 +24,17 @@ namespace GDMENUCardManager
             }
         }
 
+        private void Appearance_Click(object sender, RoutedEventArgs e)
+        {
+            if (!IsBusy && CommitGridEdit())
+                new AppearanceWindow(this) { Owner = this }.ShowDialog();
+        }
+
+        public bool HighContrast => SystemParameters.HighContrast;
+        public IEnumerable<System.Windows.Media.Brush> PaletteSamples =>
+            new[] { "Arcade", "Racing", "RPG", "Sports", "Puzzle", "Action" }
+                .Select(path => FolderColorConverter.Sample(path, this));
+
         private void ThemeChanged() => RefreshColors(false);
 
         private readonly Dictionary<GdItem, ItemColor> _activeColors = new();
@@ -95,6 +106,8 @@ namespace GDMENUCardManager
             RaisePropertyChanged(nameof(ColorPalette));
             RaisePropertyChanged(nameof(AutomaticFolderColors));
             RaisePropertyChanged(nameof(ColorRevision));
+            RaisePropertyChanged(nameof(PaletteSamples));
+            RaisePropertyChanged(nameof(HighContrast));
             if (save)
                 SaveViewPreferences();
         }

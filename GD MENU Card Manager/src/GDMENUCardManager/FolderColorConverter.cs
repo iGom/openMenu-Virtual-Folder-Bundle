@@ -56,15 +56,7 @@ namespace GDMENUCardManager
             else
                 return ThemeManager.Field;
 
-            // Blend a display copy only. A manual assignment always stores its original RGB.
-            if (window.ColorIntensity < 100)
-            {
-                var neutral = ThemeManager.Field.Color;
-                int intensity = window.ColorIntensity;
-                byte Blend(byte channel, byte background) =>
-                    (byte)((channel * intensity + background * (100 - intensity) + 50) / 100);
-                color = Color.FromRgb(Blend(color.R, neutral.R), Blend(color.G, neutral.G), Blend(color.B, neutral.B));
-            }
+            color = DisplayColor(color, window.ColorIntensity);
             if (!_brushes.TryGetValue(color, out var brush))
             {
                 brush = new SolidColorBrush(color);
@@ -74,6 +66,24 @@ namespace GDMENUCardManager
                 _brushes.Add(color, brush);
             }
             return brush;
+        }
+
+        internal static Brush Sample(string folder, MainWindow window) =>
+            SystemParameters.HighContrast ? ThemeManager.Field :
+                new SolidColorBrush(DisplayColor(PaletteColor(folder, ThemeManager.IsDark, window.PaletteSeed,
+                    window.ColorPalette), window.ColorIntensity));
+
+        private static Color DisplayColor(Color color, int intensity)
+        {
+            // Blend a display copy only. A manual assignment always stores its original RGB.
+            if (intensity < 100)
+            {
+                var neutral = ThemeManager.Field.Color;
+                byte Blend(byte channel, byte background) =>
+                    (byte)((channel * intensity + background * (100 - intensity) + 50) / 100);
+                color = Color.FromRgb(Blend(color.R, neutral.R), Blend(color.G, neutral.G), Blend(color.B, neutral.B));
+            }
+            return color;
         }
 
         public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture) =>
