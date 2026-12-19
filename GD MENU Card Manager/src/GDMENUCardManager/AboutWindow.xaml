@@ -1,4 +1,4 @@
-<Window x:Class="GDMENUCardManager.AboutWindow"
+<Window x:Class="GDMENUCardManager.AboutWindow" Style="{DynamicResource AppWindow}"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -26,7 +26,7 @@
                 </Grid.ColumnDefinitions>
 
                 <!-- Vertical separator -->
-                <Rectangle Grid.Column="1" Width="1" Fill="Gray" HorizontalAlignment="Center"/>
+                <Rectangle Grid.Column="1" Width="1" Fill="{DynamicResource Theme.Muted}" HorizontalAlignment="Center"/>
 
                 <!-- Left Column -->
                 <StackPanel Grid.Column="0">
