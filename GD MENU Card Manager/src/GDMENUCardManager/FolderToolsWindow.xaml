@@ -45,7 +45,7 @@
                                             <Button Grid.Column="1" MinWidth="70" Padding="5,2" Click="AssignManage_Click" CommandParameter="{Binding}"
                                                     Content="{Binding HasArt, Converter={StaticResource ArtworkButtonLabel}}">
                                                 <Button.Style>
-                                                    <Style TargetType="Button">
+                                                    <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
                                                         <Style.Triggers>
                                                             <DataTrigger Binding="{Binding HasArt}" Value="False">
                                                                 <Setter Property="FontWeight" Value="Bold"/>

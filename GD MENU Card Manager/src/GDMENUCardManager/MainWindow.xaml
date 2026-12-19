@@ -434,7 +434,7 @@
                                             ToolTipService.ShowOnDisabled="True"
                                             Padding="5,2" MinWidth="55" HorizontalAlignment="Stretch">
                                         <Button.Style>
-                                            <Style TargetType="Button">
+                                            <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
                                                 <Setter Property="IsEnabled" Value="{Binding CanManageArtwork}"/>
                                                 <Style.Triggers>
                                                     <DataTrigger Binding="{Binding HasArtwork}" Value="False">
