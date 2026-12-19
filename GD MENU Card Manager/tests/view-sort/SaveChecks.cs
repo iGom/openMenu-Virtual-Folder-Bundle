@@ -50,6 +50,10 @@ internal static partial class ViewSortChecks
             Command("ResetView_Click", null, null);
             Command("LoadViewPreferences", (object)null);
             Console.WriteLine("PASS S07-04 third Manager.Save with groups, directions and manual colors, renumber and restore");
+            var applied = SaveCopy(Path.Combine(root, "applied"), true, true, true);
+            Check(applied[0] != control[0] && applied[1] != control[1], "Apply missing from menu or disc list");
+            Command("LoadViewPreferences", (object)null);
+            Console.WriteLine("PASS S08-02 explicit order reaches Manager.Save, image markers, menu, list and saved colors");
 #endif
         }
         finally
@@ -62,7 +66,7 @@ internal static partial class ViewSortChecks
         }
     }
 
-    private static List<string> SaveCopy(string path, bool sorted, bool grouped = false)
+    private static List<string> SaveCopy(string path, bool sorted, bool grouped = false, bool apply = false)
     {
         Directory.CreateDirectory(path);
         Manager.sdPath = path;
@@ -88,7 +92,7 @@ internal static partial class ViewSortChecks
         }
 
 #if WINDOWS
-        string settings = Path.Combine(Path.GetDirectoryName(path), "local.json");
+        string settings = Path.Combine(Path.GetDirectoryName(path), apply ? "applied.json" : "local.json");
         if (grouped)
         {
             Command("LoadViewPreferences", settings);
@@ -115,6 +119,19 @@ internal static partial class ViewSortChecks
             Expect(10, 100, 2);
         }
 
+        var expected = games;
+#if WINDOWS
+        if (apply)
+        {
+            expected = new[] { games[1], games[2], games[0] };
+            Command("ApplyViewOrder", new Func<bool>(() => true));
+            Check(Card.ItemList.SequenceEqual(expected) && !window.HasViewSort && !window.GroupByFolder,
+                "Apply before Save");
+            foreach (var game in games)
+                Check(File.ReadAllText(Path.Combine(path, game.SdNumber.ToString("00"), "disc.cdi")) ==
+                    game.ProductNumber, "Apply renumbered or moved an image early");
+        }
+#endif
         var saving = Card.Save(Path.GetDirectoryName(path));
         while (!saving.IsCompleted)
         {
@@ -123,9 +140,9 @@ internal static partial class ViewSortChecks
         }
         Check(saving.GetAwaiter().GetResult(), "Save was cancelled");
         Pump();
-        Check(Card.ItemList[0].IsMenuItem && Card.ItemList.Skip(1).SequenceEqual(games), "Saved source order");
+        Check(Card.ItemList[0].IsMenuItem && Card.ItemList.Skip(1).SequenceEqual(expected), "Saved source order");
         Check(Card.ItemList.Select(x => x.SdNumber).SequenceEqual(new[] { 1, 2, 3, 4 }), "Saved SD numbers");
-        if (sorted)
+        if (sorted && !apply)
             Expect(1, 3, 4, 2);
         else
             Expect(1, 2, 3, 4);
@@ -146,7 +163,7 @@ internal static partial class ViewSortChecks
         for (int i = 0; i < games.Length; i++)
         {
             var number = (i + 2).ToString("00");
-            var game = games[i];
+            var game = expected[i];
             Check(menu.Contains($"{number}.name={game.Name}") &&
                 menu.Contains($"{number}.disc={game.Disc}") &&
                 menu.Contains($"{number}.product={game.ProductNumber}"), $"Wrong menu entry {number}");
