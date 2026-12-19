@@ -110,7 +110,7 @@ namespace GDMENUCardManager
                 ? "  •  Display only. Shift+click to add or cycle a sort key."
                 : "  •  Click a header to sort the view.";
             RaisePropertyChanged(nameof(HasViewSort));
-            RaisePropertyChanged(nameof(CanReorder));
+            NotifyOrderCommands();
         }
 
         // Keep Header unchanged. The existing edit and metadata handlers read its value.

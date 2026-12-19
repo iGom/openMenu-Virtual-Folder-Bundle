@@ -51,7 +51,7 @@ namespace GDMENUCardManager
         public bool IsBusy
         {
             get { return _IsBusy; }
-            set { _IsBusy = value; RaisePropertyChanged(); RaisePropertyChanged(nameof(CanReorder)); }
+            set { _IsBusy = value; RaisePropertyChanged(); NotifyOrderCommands(); }
         }
 
         private DriveInfo _DriveInfo;
@@ -227,7 +227,7 @@ namespace GDMENUCardManager
                 _IsFilterActive = value;
                 RaisePropertyChanged();
                 RaisePropertyChanged(nameof(IsNotFilterActive));
-                RaisePropertyChanged(nameof(CanReorder));
+                NotifyOrderCommands();
             }
         }
         public bool IsNotFilterActive => !IsFilterActive;
@@ -404,6 +404,7 @@ namespace GDMENUCardManager
         private void ItemList_CollectionChanged(object sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
         {
             _viewSort?.UpdatePositions(Manager.ItemList, e);
+            RaisePropertyChanged(nameof(CanApplyViewOrder));
             updateTotalSize();
 
             if (e.Action == System.Collections.Specialized.NotifyCollectionChangedAction.Reset)
