@@ -1,4 +1,4 @@
-# Stage 04 — Automatic folder colors in WPF
+# Stage 05 — Manual colors and palettes in WPF
 
 The Windows workflow publishes one WPF x64 build when a completed stage updates this file. Intermediate commits leave the workflow idle.
 
@@ -24,6 +24,12 @@ The WPF client saves the preferred keys and directions in `%LOCALAPPDATA%\GDMENU
 Folder colors is on by default in openMenu. It colors each row from the full, normalized primary folder path using a stable case-sensitive hash. Additional folders, serials and SD positions do not determine the color. Renaming a folder recalculates its tint. Folders can share a tint. The menu, games without a primary folder, gdMenu and high-contrast mode keep the system background. Selection takes priority over search, which takes priority over the folder tint.
 
 The switch persists alongside the view sort settings for this Windows user. Disabling it leaves the card and the sort order untouched.
+
+## Manual colors
+
+Use the row menu to assign or reset a game, the selection or its primary folder. The picker accepts #RRGGBB or three decimal channels and offers swatches and the Windows color dialog. Manage colors lists local assignments and can regenerate the automatic palette. Automatic applies manual overrides first. Manual only skips generated tints. Disable preserves all settings. Selection and search stay on top.
+
+Folder overrides belong to the exact virtual path across cards. Renaming a folder uses the new path's color. Game overrides use the physical location plus sampled content, independent of title and serial. Only known locations are checked on load. Saved renumbering updates the locations. External moves and drive-letter changes can require reassignment. Sampling is not a full-file comparison. Unreadable images retain only a temporary override until a successful refresh. S05 checks the picker, display modes, saved colors, renumbering and replacement track data.
 
 ## Automated checks
 
