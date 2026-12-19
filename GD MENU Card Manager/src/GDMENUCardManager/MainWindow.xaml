@@ -165,10 +165,6 @@
                     <Button Margin="8,0,0,0" Padding="6,0" Click="ClearViewSort_Click"
                             Visibility="{Binding HasViewSort, Converter={StaticResource BoolToVisibleOrCollapsed}}"
                             ToolTip="Show the save order without clearing the current filter">Clear sort</Button>
-                    <CheckBox VerticalAlignment="Center" Margin="14,0,3,0" Padding="3,0,0,0"
-                              IsChecked="{Binding AutomaticFolderColors, Mode=TwoWay}"
-                              Visibility="{Binding MenuKindSelected, Converter={StaticResource IsOpenMenuMode}}"
-                              ToolTip="Tint rows by the full primary folder path. Search and selection take precedence.">Folder colors</CheckBox>
                 </StackPanel>
             </GroupBox.Header>
             <DockPanel>
@@ -214,6 +210,18 @@
                         </Button.IsEnabled>
                         Sort List</Button>
                 </DockPanel>
+
+                <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8" VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal" Visibility="{Binding MenuKindSelected, Converter={StaticResource IsOpenMenuMode}}">
+                        <ComboBox Width="176" Padding="5,3" SelectedIndex="{Binding ColorMode, Mode=TwoWay}"
+                                  ToolTip="Choose the row color mode. Right-click a game to assign a color.">
+                            <ComboBoxItem Content="Automatic Folder Colors"/>
+                            <ComboBoxItem Content="Manual Colors Only"/>
+                            <ComboBoxItem Content="Disable Colors"/>
+                        </ComboBox>
+                        <Button Padding="9,3" Margin="6,0,12,0" Click="ManageColors_Click">Manage colors…</Button>
+                    </StackPanel>
+                </WrapPanel>
 
                 <DataGrid x:Name="dg1" ItemsSource="{Binding Manager.ItemList, Mode=OneTime}"
                            AutoGenerateColumns="False" CanUserResizeRows="False"

@@ -34,7 +34,7 @@ namespace GDMENUCardManager
             set => ColorMode = value ? 0 : 2;
         }
 
-        private void RefreshColors(bool save = true)
+        internal void RefreshColors(bool save = true)
         {
             ColorRevision++;
             RaisePropertyChanged(nameof(ColorMode));
@@ -201,7 +201,44 @@ namespace GDMENUCardManager
             finally { IsBusy = false; }
         }
 
-        private void ResetManualColors()
+        private void ManageColors_Click(object sender, RoutedEventArgs e)
+        {
+            if (CommitGridEdit())
+                new ColorManagerWindow(this) { Owner = this }.ShowDialog();
+        }
+
+        internal IEnumerable<ColorEntry> ColorEntries()
+        {
+            foreach (var pair in _preferences.FolderColors.OrderBy(p => p.Key, StringComparer.Ordinal))
+                yield return new ColorEntry($"Folder  •  {pair.Key}", pair.Value, rgb =>
+                {
+                    if (rgb.HasValue)
+                        _preferences.FolderColors[pair.Key] = rgb.Value;
+                    else
+                        _preferences.FolderColors.Remove(pair.Key);
+                });
+
+            var live = _activeColors.ToLookup(p => p.Value, p => p.Key);
+            foreach (var entry in _preferences.ItemColors.Union(_activeColors.Values).OrderBy(c => c.Label))
+            {
+                var game = live[entry].FirstOrDefault(i => Manager.ItemList.Contains(i));
+                var hint = game == null ? entry.Location?.Substring(0, 8) :
+                    game.SdNumber > 0 ? $"SD {game.SdNumber:00}" : "New";
+                yield return new ColorEntry($"Game  •  {game?.Name ?? entry.Label}  ({hint})", entry.Rgb, rgb =>
+                {
+                    if (rgb.HasValue)
+                        entry.Rgb = rgb.Value;
+                    else
+                    {
+                        _preferences.ItemColors.Remove(entry);
+                        foreach (var item in live[entry])
+                            _activeColors.Remove(item);
+                    }
+                });
+            }
+        }
+
+        internal void ResetManualColors()
         {
             _activeColors.Clear();
             _preferences.ItemColors.Clear();
@@ -209,7 +246,7 @@ namespace GDMENUCardManager
             RefreshColors();
         }
 
-        private void RegeneratePalette()
+        internal void RegeneratePalette()
         {
             _preferences.PaletteSeed = unchecked(_preferences.PaletteSeed + 2654435769u);
             RefreshColors();
