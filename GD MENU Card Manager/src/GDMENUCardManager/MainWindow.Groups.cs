@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
@@ -41,6 +42,19 @@ namespace GDMENUCardManager
                 RaisePropertyChanged();
                 RaisePropertyChanged(nameof(CanReorder));
             }
+        }
+
+        private void ResetView_Click(object sender, RoutedEventArgs e)
+        {
+            if (IsBusy || !CommitGridEdit())
+                return;
+
+            var selected = dg1.SelectedItems.Cast<GdItem>().ToArray();
+            GroupByFolder = false;
+            ClearFilterFromGrid();
+            // Clear the saved preference too, even for keys currently hidden by gdMenu.
+            SetViewOrder(new List<GameSortKey>());
+            RestoreSelection(selected);
         }
 
         private void ExpandFolders_Click(object sender, RoutedEventArgs e) => _groups?.ExpandAll(true);

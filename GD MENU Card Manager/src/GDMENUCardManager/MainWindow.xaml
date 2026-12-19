@@ -233,6 +233,8 @@
                             <Button Content="Collapse all" Padding="8,3" Margin="4,0,0,0" Click="CollapseFolders_Click"/>
                         </StackPanel>
                     </StackPanel>
+                    <Button Content="Reset View" Padding="10,3" Margin="12,0,0,0" Click="ResetView_Click"
+                            ToolTip="Show the save order and clear search, filters and grouping. Keep all colors."/>
                 </WrapPanel>
 
                 <DataGrid x:Name="dg1" ItemsSource="{Binding Manager.ItemList, Mode=OneTime}"
