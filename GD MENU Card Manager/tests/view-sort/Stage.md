@@ -1,4 +1,4 @@
-# Stage 05 — Manual colors and palettes in WPF
+# Stage 06 — Folder filters in WPF
 
 The Windows workflow publishes one WPF x64 build when a completed stage updates this file. Intermediate commits leave the workflow idle.
 
@@ -30,6 +30,12 @@ The switch persists alongside the view sort settings for this Windows user. Disa
 Use the row menu to assign or reset a game, the selection or its primary folder. The picker accepts #RRGGBB or three decimal channels and offers swatches and the Windows color dialog. Manage colors lists local assignments and can regenerate the automatic palette. Automatic applies manual overrides first. Manual only skips generated tints. Disable preserves all settings. Selection and search stay on top.
 
 Folder overrides belong to the exact virtual path across cards. Renaming a folder uses the new path's color. Game overrides use the physical location plus sampled content, independent of title and serial. Only known locations are checked on load. Saved renumbering updates the locations. External moves and drive-letter changes can require reassignment. Sampling is not a full-file comparison. Unreadable images retain only a temporary override until a successful refresh. S05 checks the picker, display modes, saved colors, renumbering and replacement track data.
+
+## Folder filtering
+
+Folder Filter matches any checked full path. Include Alternative Folders adds secondary matches, still one row per game. No folder represents only unassigned games. The text filter narrows the same view. The adjacent × removes just the folder restriction. The search toolbar reset removes both filters.
+
+Show Only This Folder uses the clicked game's primary path. Select All in This Folder targets matching games from the current view. Both honor the active alternative-path option. The filter is temporary and cleared on card reload or when leaving openMenu. S06 covers the picker, commands, updated metadata, added rows and removal.
 
 ## Automated checks
 
