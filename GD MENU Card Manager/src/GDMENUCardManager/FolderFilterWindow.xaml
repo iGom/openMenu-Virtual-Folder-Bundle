@@ -1,0 +1,38 @@
+<Window x:Class="GDMENUCardManager.FolderFilterWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Width="460" Height="510" MinWidth="395" MinHeight="360" WindowStartupLocation="CenterOwner"
+        Title="Folder Filter" ShowInTaskbar="False">
+    <DockPanel Margin="16">
+        <DockPanel.Resources>
+            <Style TargetType="Button">
+                <Setter Property="Padding" Value="10,4"/>
+                <Setter Property="Margin" Value="0,0,6,0"/>
+            </Style>
+        </DockPanel.Resources>
+        <StackPanel DockPanel.Dock="Top">
+            <TextBlock Text="Show games in any checked folder" FontSize="16" FontWeight="SemiBold"/>
+            <TextBlock Margin="0,5,0,10" Text="With no folders checked, all folders are visible."/>
+            <CheckBox x:Name="Alternatives" Click="PathsChanged" Content="Include Alternative Folders"/>
+            <DockPanel Margin="0,12,0,8">
+                <Label Target="{Binding ElementName=Find}" Content="_Find"/>
+                <TextBox x:Name="Find" Padding="4" TextChanged="PathsChanged"/>
+            </DockPanel>
+        </StackPanel>
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0" LastChildFill="False">
+            <Button Content="Select shown" Click="SelectShown_Click"/>
+            <Button Content="Clear all" Click="Clear_Click"/>
+            <Button DockPanel.Dock="Right" IsCancel="True" Content="Cancel" Margin="0"/>
+            <Button DockPanel.Dock="Right" Content="Apply" Click="Apply_Click" IsDefault="True" MinWidth="70"/>
+        </DockPanel>
+        <ListBox x:Name="Folders" ScrollViewer.HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch">
+            <ListBox.ItemTemplate>
+                <DataTemplate>
+                    <CheckBox IsChecked="{Binding Chosen, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Padding="5,1">
+                        <TextBlock Text="{Binding Label}" ToolTip="{Binding Label}" TextTrimming="CharacterEllipsis"/>
+                    </CheckBox>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+    </DockPanel>
+</Window>

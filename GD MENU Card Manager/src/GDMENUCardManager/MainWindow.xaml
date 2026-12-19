@@ -185,7 +185,7 @@
                         <Button Grid.Column="3" Width="30" ToolTip="Filter by title or serial" Click="ButtonFilter_Click">
                             <ContentControl Content="{StaticResource ViewFilter}" />
                         </Button>
-                        <Button Grid.Column="4" Width="30" ToolTip="Clear filter and show all items" Click="ButtonFilterReset_Click"
+                        <Button Grid.Column="4" Width="30" ToolTip="Clear text and folder filters" Click="ButtonFilterReset_Click"
                                 IsEnabled="{Binding IsFilterActive, Mode=OneWay}">
                             <ContentControl Content="{StaticResource ViewRefresh}" />
                         </Button>
@@ -220,6 +220,11 @@
                             <ComboBoxItem Content="Disable Colors"/>
                         </ComboBox>
                         <Button Padding="9,3" Margin="6,0,12,0" Click="ManageColors_Click">Manage colors…</Button>
+                        <Button Padding="9,3" Content="{Binding FolderFilterCaption}" ToolTip="{Binding FolderFilterHint}"
+                                Click="ChooseFolders_Click"/>
+                        <Button Padding="7,3" Margin="3,0,0,0" Content="×" ToolTip="Clear folder filter only"
+                                Visibility="{Binding HasFolderFilter, Converter={StaticResource BoolToVisibleOrCollapsed}}"
+                                Click="ClearFolders_Click"/>
                     </StackPanel>
                 </WrapPanel>
 

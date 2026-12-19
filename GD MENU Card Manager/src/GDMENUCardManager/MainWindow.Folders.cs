@@ -28,6 +28,20 @@ namespace GDMENUCardManager
         private bool MatchesView(object value) => value is GdItem item && MatchesFolders(item) &&
             (_appliedText == null || FilterInItem(item, _appliedText));
 
+        private void ChooseFolders_Click(object sender, RoutedEventArgs e)
+        {
+            if (!CommitGridEdit())
+                return;
+            var picker = new FolderFilterWindow(Manager.ItemList.Where(IsGame), _filteredFolders, _includeAlternatives)
+            {
+                Owner = this
+            };
+            if (picker.ShowDialog() == true)
+                SetFolderFilter(picker.SelectedPaths, picker.IncludeAlternatives);
+        }
+
+        private void ClearFolders_Click(object sender, RoutedEventArgs e) => SetFolderFilter(null, false);
+
         private void ApplyFilterToGrid(string filterText)
         {
             if (!CommitGridEdit())
