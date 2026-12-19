@@ -6,6 +6,7 @@ using System.Linq;
 using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
+using GDMENUCardManager;
 using GDMENUCardManager.Core;
 using GDMENUCardManager.Core.Interface;
 
@@ -42,6 +43,14 @@ internal static partial class ViewSortChecks
             var sorted = SaveCopy(Path.Combine(root, "sorted"), true);
             Check(control.SequenceEqual(sorted), "The visible sort changed the saved files");
             Console.WriteLine("PASS S01-13 two Manager.Save calls, menu text, disc list, numbered folders and sidecars");
+#if WINDOWS
+            Command("ResetView_Click", null, null);
+            var grouped = SaveCopy(Path.Combine(root, "grouped"), true, true);
+            Check(control.SequenceEqual(grouped), "Grouping or colors changed the saved files");
+            Command("ResetView_Click", null, null);
+            Command("LoadViewPreferences", (object)null);
+            Console.WriteLine("PASS S07-04 third Manager.Save with groups, directions and manual colors, renumber and restore");
+#endif
         }
         finally
         {
@@ -53,7 +62,7 @@ internal static partial class ViewSortChecks
         }
     }
 
-    private static List<string> SaveCopy(string path, bool sorted)
+    private static List<string> SaveCopy(string path, bool sorted, bool grouped = false)
     {
         Directory.CreateDirectory(path);
         Manager.sdPath = path;
@@ -78,6 +87,15 @@ internal static partial class ViewSortChecks
             Card.ItemList.Add(game);
         }
 
+#if WINDOWS
+        string settings = Path.Combine(Path.GetDirectoryName(path), "local.json");
+        if (grouped)
+        {
+            Command("LoadViewPreferences", settings);
+            Command("SetFolderColor", "Arcade", 0xaabbcc);
+            AwaitCommand("SetItemColors", new[] { games[2] }, 0x334455);
+        }
+#endif
         Expect(2, 10, 100);
         if (sorted)
         {
@@ -86,6 +104,11 @@ internal static partial class ViewSortChecks
             Sort(nameof(GdItem.Folder));
             Sort(nameof(GdItem.Folder), ListSortDirection.Descending);
             Extend(nameof(GdItem.Name));
+            if (grouped)
+            {
+                window.GroupByFolder = true;
+                Command("CollapseFolders_Click", null, null);
+            }
 #else
             Sort(nameof(GdItem.Name));
 #endif
@@ -107,6 +130,17 @@ internal static partial class ViewSortChecks
         else
             Expect(1, 2, 3, 4);
 
+#if WINDOWS
+        if (grouped)
+        {
+            AwaitCommand("RefreshSavedColors");
+            Command("LoadViewPreferences", settings);
+            AwaitCommand("RestoreItemColors");
+            var color = typeof(MainWindow).GetMethod("ManualColor", Private);
+            Check((int)color.Invoke(window, new object[] { games[2] }) == 0x334455 &&
+                (int)color.Invoke(window, new object[] { games[0] }) == 0xaabbcc, "Lost color after actual Save");
+        }
+#endif
         var menu = File.ReadAllText(Path.Combine(path, "MENU_DEBUG.TXT"));
         var result = new List<string> { menu, File.ReadAllText(Path.Combine(path, "DISCLIST.TXT")) };
         for (int i = 0; i < games.Length; i++)
