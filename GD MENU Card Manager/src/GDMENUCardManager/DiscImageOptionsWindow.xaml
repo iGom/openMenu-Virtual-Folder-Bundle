@@ -1,4 +1,4 @@
-<Window x:Class="GDMENUCardManager.DiscImageOptionsWindow"
+<Window x:Class="GDMENUCardManager.DiscImageOptionsWindow" Style="{DynamicResource AppWindow}"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -28,7 +28,7 @@
                 </GroupBox.Header>
                 <StackPanel Margin="8">
                     <TextBlock Text="Games use less space on SD card, not recommended" TextWrapping="Wrap"
-                               Foreground="Gray" FontSize="11" Margin="0 0 0 10"/>
+                               Foreground="{DynamicResource Theme.Muted}" FontSize="11" Margin="0 0 0 10"/>
                     <CheckBox x:Name="ChkEnableGDIShrink" IsChecked="{Binding EnableGDIShrink, Mode=TwoWay}"
                               ToolTip="Shrink GDI images as games are added to the list">
                         <TextBlock Text="Apply to newly added games"/>
@@ -76,7 +76,7 @@
                 </GroupBox.Header>
                 <StackPanel Margin="8">
                     <TextBlock Text="Only needed if booting games after &quot;Exit to BIOS&quot; from openMenu" TextWrapping="Wrap"
-                               Foreground="Gray" FontSize="11" Margin="0 0 0 10"/>
+                               Foreground="{DynamicResource Theme.Muted}" FontSize="11" Margin="0 0 0 10"/>
                     <CheckBox x:Name="ChkEnableVgaPatch" IsChecked="{Binding EnableVgaPatch, Mode=TwoWay}"
                               ToolTip="Apply the VGA patch to games as they're added to the list">
                         <TextBlock Text="Apply to newly added games"/>
@@ -95,7 +95,7 @@
                 </GroupBox.Header>
                 <StackPanel Margin="8">
                     <TextBlock Text="Only needed if booting out-of-region games after &quot;Exit to BIOS&quot; from openMenu" TextWrapping="Wrap"
-                               Foreground="Gray" FontSize="11" Margin="0 0 0 10"/>
+                               Foreground="{DynamicResource Theme.Muted}" FontSize="11" Margin="0 0 0 10"/>
                     <CheckBox x:Name="ChkEnableRegionPatch" IsChecked="{Binding EnableRegionPatch, Mode=TwoWay}"
                               ToolTip="Apply the region-free patch to games as they're added to the list">
                         <TextBlock Text="Apply to newly added games"/>
@@ -112,7 +112,7 @@
                 </GroupBox.Header>
                 <StackPanel Margin="8">
                     <TextBlock Text="Format used when automatically converting audio CDs, video CDs, and PlayStation disc images to a GDEMU-compatible format." TextWrapping="Wrap"
-                               Foreground="Gray" FontSize="11" Margin="0 0 0 10"/>
+                               Foreground="{DynamicResource Theme.Muted}" FontSize="11" Margin="0 0 0 10"/>
                     <RadioButton Content="CCD/IMG/SUB" GroupName="ConversionFormat"
                                  IsChecked="{Binding UseCcdConversion, Mode=TwoWay}"/>
                     <RadioButton Content="CDI" GroupName="ConversionFormat" Margin="0 5 0 0"

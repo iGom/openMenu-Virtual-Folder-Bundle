@@ -1,4 +1,4 @@
-<Window x:Class="GDMENUCardManager.FolderToolsWindow"
+<Window x:Class="GDMENUCardManager.FolderToolsWindow" Style="{DynamicResource AppWindow}"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -27,7 +27,7 @@
                         <Run FontWeight="Bold" Text="Assign artwork to folders shown in openMenu's Folders view mode"/><LineBreak/><LineBreak/><Run Text="Artwork changes aren't written to DAT files until clicking "/><Run FontWeight="Bold" Text="Save Changes"/><Run Text=" in the main window."/>
                     </TextBlock>
 
-                    <Border Grid.Row="1" BorderBrush="#CCCCCC" BorderThickness="1">
+                    <Border Grid.Row="1" BorderBrush="{DynamicResource Theme.Border}" BorderThickness="1">
                         <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
                             <ItemsControl ItemsSource="{Binding Folders}">
                                 <ItemsControl.ItemTemplate>
@@ -39,7 +39,7 @@
                                             </Grid.ColumnDefinitions>
                                             <DockPanel Margin="0,0,8,0">
                                                 <TextBlock DockPanel.Dock="Left" Text="{Binding Display}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                                                <Line X1="0" Y1="0" X2="1" Y2="0" Stretch="Fill" Stroke="#A8A8A8" StrokeThickness="1"
+                                                <Line X1="0" Y1="0" X2="1" Y2="0" Stretch="Fill" Stroke="{DynamicResource Theme.Border}" StrokeThickness="1"
                                                       StrokeDashArray="1,3" VerticalAlignment="Center" Margin="6,2,0,0"/>
                                             </DockPanel>
                                             <Button Grid.Column="1" MinWidth="70" Padding="5,2" Click="AssignManage_Click" CommandParameter="{Binding}"
@@ -69,7 +69,7 @@
                                Visibility="{Binding HasOrphans, Converter={StaticResource BoolToVisibleOrCollapsed}}"
                                Text="Unassigned artwork (folders that no longer exist)"/>
 
-                    <Border Grid.Row="3" BorderBrush="#CCCCCC" BorderThickness="1" MaxHeight="140"
+                    <Border Grid.Row="3" BorderBrush="{DynamicResource Theme.Border}" BorderThickness="1" MaxHeight="140"
                             Visibility="{Binding HasOrphans, Converter={StaticResource BoolToVisibleOrCollapsed}}">
                         <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
                             <ItemsControl ItemsSource="{Binding Orphans}">
@@ -84,7 +84,7 @@
                                             </Grid.ColumnDefinitions>
                                             <DockPanel Margin="0,0,8,0">
                                                 <TextBlock DockPanel.Dock="Left" Text="{Binding Display}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                                                <Line X1="0" Y1="0" X2="1" Y2="0" Stretch="Fill" Stroke="#A8A8A8" StrokeThickness="1"
+                                                <Line X1="0" Y1="0" X2="1" Y2="0" Stretch="Fill" Stroke="{DynamicResource Theme.Border}" StrokeThickness="1"
                                                       StrokeDashArray="1,3" VerticalAlignment="Center" Margin="6,2,0,0"/>
                                             </DockPanel>
                                             <Button Grid.Column="1" Padding="5,2" Margin="0,0,5,0" Content="View" Click="OrphanView_Click" CommandParameter="{Binding}"
@@ -115,7 +115,7 @@
                         <Run FontWeight="Bold" Text="Perform batch folder move and rename operations"/><LineBreak/><LineBreak/><Run Text="Double-click to rename folders. Drag folders to reparent them. Right-click folder to sort its contents. Changes apply when you click "/><Run FontWeight="Bold" Text="Apply Changes"/><Run Text="."/>
                     </TextBlock>
 
-                    <Border Grid.Row="1" BorderBrush="#CCCCCC" BorderThickness="1">
+                    <Border Grid.Row="1" BorderBrush="{DynamicResource Theme.Border}" BorderThickness="1">
                         <TreeView x:Name="FolderTreeView"
                                   ItemsSource="{Binding RootNodes}"
                                   AllowDrop="True"
@@ -158,8 +158,8 @@
                                     </Border>
                                     <HierarchicalDataTemplate.Triggers>
                                         <DataTrigger Binding="{Binding IsDropTarget}" Value="True">
-                                            <Setter TargetName="ItemBorder" Property="Background" Value="#ADD8E6"/>
-                                            <Setter TargetName="ItemBorder" Property="BorderBrush" Value="#4682B4"/>
+                                            <Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource Theme.Hover}"/>
+                                            <Setter TargetName="ItemBorder" Property="BorderBrush" Value="{DynamicResource Theme.Accent}"/>
                                             <Setter TargetName="ItemBorder" Property="BorderThickness" Value="1"/>
                                         </DataTrigger>
                                     </HierarchicalDataTemplate.Triggers>

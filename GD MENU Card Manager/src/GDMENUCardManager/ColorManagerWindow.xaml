@@ -1,4 +1,4 @@
-<Window x:Class="GDMENUCardManager.ColorManagerWindow"
+<Window x:Class="GDMENUCardManager.ColorManagerWindow" Style="{DynamicResource AppWindow}"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Manage colors" Width="570" Height="440" MinWidth="485" MinHeight="325"
@@ -31,7 +31,7 @@
                     <DataTemplate>
                         <DockPanel Margin="3,4">
                             <Border Width="30" Height="19" Margin="0,0,9,0" CornerRadius="2"
-                                    BorderThickness="1" BorderBrush="#808080" Background="{Binding Brush}"/>
+                                    BorderThickness="1" BorderBrush="{DynamicResource Theme.Border}" Background="{Binding Brush}"/>
                             <TextBlock Text="{Binding Hex}" FontFamily="Consolas" VerticalAlignment="Center" Width="70"/>
                             <TextBlock Text="{Binding Label}" ToolTip="{Binding Label}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
                         </DockPanel>
