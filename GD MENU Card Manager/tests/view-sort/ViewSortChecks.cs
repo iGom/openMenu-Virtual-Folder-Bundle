@@ -255,6 +255,7 @@ internal static partial class ViewSortChecks
         CheckFolderFilter();
         CheckGrouping();
         CheckApplyOrder();
+        CheckAppearance();
 #endif
     }
 }
