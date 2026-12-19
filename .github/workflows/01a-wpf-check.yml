@@ -31,7 +31,7 @@ jobs:
       - run: dotnet --version
       - name: Publish WPF
         run: dotnet publish src/GDMENUCardManager/GDMENUCardManager.csproj -c Release -r win-x64 --self-contained false -o publish
-      - name: Test view order, history and two isolated saves
+      - name: Test WPF views, colors, history and three isolated saves
         shell: pwsh
         run: |
           $out = "tests/view-sort/bin/Release/net6.0-windows"

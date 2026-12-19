@@ -1,4 +1,4 @@
-# Stage 06 — Folder filters in WPF
+# Stage 07 — Folder grouping and Reset View in WPF
 
 The Windows workflow publishes one WPF x64 build when a completed stage updates this file. Intermediate commits leave the workflow idle.
 
@@ -37,6 +37,12 @@ Folder Filter matches any checked full path. Include Alternative Folders adds se
 
 Show Only This Folder uses the clicked game's primary path. Select All in This Folder targets matching games from the current view. Both honor the active alternative-path option. The filter is temporary and cleared on card reload or when leaving openMenu. S06 covers the picker, commands, updated metadata, added rows and removal.
 
+## Grouping and Reset View
+
+Group by Folder uses the full primary path, even for games included by an alternative path. The menu stays separate. Each header shows the visible game count. Group expansion survives sorting and filtering until grouping is turned off. Collapsing a group deselects its hidden games. Search opens the matching group. Grouping disables manual moves and indexed drops.
+
+Reset View clears search, text and folder filters, grouping and saved sort keys. The local color mode, palette and manual overrides survive. Folder filters and grouping are temporary, scoped to the current card session in openMenu.
+
 ## Automated checks
 
 The WPF job constructs the application grid without starting drive detection. S01 checks all header cycles, source identities, SD numbers, selection, filtering, edits, menu modes, Sort List and history. S01-13 compares two real Manager.Save calls on synthetic directories, including the generated menu, disc list, sidecars and image markers.
@@ -48,3 +54,5 @@ Only committed cell edits change the game. Use Enter on an empty folder editor t
 S03 checks a three-key order, live changes to secondary keys, priority indicators, reduced keys in gdMenu, clearing the sort under a filter, a settings round trip and invalid input. The save comparison uses Folder descending and Title ascending in the sorted view.
 
 S04 checks known colors for light and dark backgrounds and lays out the WPF grid to inspect row brushes, header priority numbers, mode changes, selection and search. A temporary settings file checks that the color switch and sort keys survive together.
+
+S07 checks the WPF group containers, expansion state, live edits, folder and text filters, selection and persisted colors after Reset View. A third Manager.Save compares the same card data with collapsed groups, two sort keys and manual colors, then verifies color assignments after renumbering.
