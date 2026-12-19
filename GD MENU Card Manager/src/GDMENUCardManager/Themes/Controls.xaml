@@ -2,6 +2,7 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <ResourceDictionary.MergedDictionaries>
         <ResourceDictionary Source="Inputs.xaml"/>
+        <ResourceDictionary Source="Grid.xaml"/>
     </ResourceDictionary.MergedDictionaries>
     <Style x:Key="AppWindow" TargetType="Window">
         <Setter Property="Background" Value="{DynamicResource Theme.Window}"/>

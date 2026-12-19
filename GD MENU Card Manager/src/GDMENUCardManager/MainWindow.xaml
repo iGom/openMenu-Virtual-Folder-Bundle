@@ -348,12 +348,12 @@
                                     <Setter Property="ContextMenu" Value="{x:Null}" />
                                 </DataTrigger>
                                 <DataTrigger Binding="{Binding IsMatch}" Value="True">
-                                    <Setter Property="Background" Value="#FBF0C4" />
-                                    <Setter Property="Foreground" Value="#202020"/>
+                                    <Setter Property="Background" Value="{DynamicResource Theme.Match}" />
+                                    <Setter Property="Foreground" Value="{DynamicResource Theme.OnMatch}"/>
                                 </DataTrigger>
                                 <Trigger Property="IsSelected" Value="True">
-                                    <Setter Property="Background" Value="{DynamicResource {x:Static SystemColors.HighlightBrushKey}}"/>
-                                    <Setter Property="Foreground" Value="{DynamicResource {x:Static SystemColors.HighlightTextBrushKey}}"/>
+                                    <Setter Property="Background" Value="{DynamicResource Theme.Highlight}"/>
+                                    <Setter Property="Foreground" Value="{DynamicResource Theme.OnHighlight}"/>
                                 </Trigger>
                             </Style.Triggers>
                         </Style>
@@ -371,7 +371,7 @@
                         <DataGridTextColumn Header="Location" CanUserSort="True" SortMemberPath="Location" Width="78" IsReadOnly="True" Binding="{Binding Location, Mode=OneWay}"/>
                         <DataGridTextColumn Header="SD #" Width="58" CanUserSort="True" SortMemberPath="SdNumber" IsReadOnly="True" Binding="{Binding SdNumber, Mode=OneWay, Converter={StaticResource FolderNumber}}">
                             <DataGridTextColumn.HeaderStyle>
-                                <Style TargetType="DataGridColumnHeader">
+                                <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource {x:Type DataGridColumnHeader}}">
                                     <Setter Property="ToolTip" Value="Current item folder on SD card"/>
                                 </Style>
                             </DataGridTextColumn.HeaderStyle>

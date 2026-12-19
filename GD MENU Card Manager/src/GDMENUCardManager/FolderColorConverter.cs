@@ -12,8 +12,8 @@ namespace GDMENUCardManager
     {
         public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
         {
-            if (value is not SolidColorBrush brush || SystemParameters.HighContrast ||
-                brush.Color == SystemColors.WindowColor)
+            if (value is not SolidColorBrush brush || (SystemParameters.HighContrast &&
+                brush.Color == SystemColors.WindowColor))
                 return SystemColors.WindowTextBrush;
             static double Linear(double c) => c <= 0.04045 ? c / 12.92 : Math.Pow((c + 0.055) / 1.055, 2.4);
             var rgb = brush.Color;
@@ -37,19 +37,17 @@ namespace GDMENUCardManager
             if (values[0] is not GdItem item || values[2] is not int number || number == 1 ||
                 item.IsMenuItem || values[4] is not MainWindow window || window.ColorMode == 2 ||
                 values[5] is not MenuKind.openMenu || SystemParameters.HighContrast)
-                return SystemColors.WindowBrush;
+                return ThemeManager.Field;
 
             Color color;
             if (window.ManualColor(item) is int rgb)
                 color = FromRgb(rgb);
             else if (window.AutomaticFolderColors && values[1] is string folder && !string.IsNullOrWhiteSpace(folder))
             {
-                var background = SystemColors.WindowColor;
-                bool dark = 299 * background.R + 587 * background.G + 114 * background.B < 128000;
-                color = PaletteColor(folder, dark, window.PaletteSeed);
+                color = PaletteColor(folder, ThemeManager.IsDark, window.PaletteSeed);
             }
             else
-                return SystemColors.WindowBrush;
+                return ThemeManager.Field;
 
             if (!_brushes.TryGetValue(color, out var brush))
             {

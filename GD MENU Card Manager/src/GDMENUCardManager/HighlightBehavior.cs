@@ -2,27 +2,14 @@ using System;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
-using System.Windows.Media;
-using Brush = System.Windows.Media.Brush;
-using Brushes = System.Windows.Media.Brushes;
-using Color = System.Windows.Media.Color;
 
 namespace GDMENUCardManager
 {
     // Highlights every occurrence of Query inside a TextBlock. Set SourceText
     // instead of Text. The text renders as inline runs with the matched
-    // segments given a yellow background.
+    // segments given a contrasting background.
     public static class HighlightBehavior
     {
-        private static readonly Brush MatchBrush;
-
-        static HighlightBehavior()
-        {
-            var brush = new SolidColorBrush(Color.FromRgb(0xFF, 0xE0, 0x66));
-            brush.Freeze();
-            MatchBrush = brush;
-        }
-
         public static readonly DependencyProperty SourceTextProperty = DependencyProperty.RegisterAttached(
             "SourceText", typeof(string), typeof(HighlightBehavior), new PropertyMetadata(null, OnChanged));
 
@@ -59,11 +46,10 @@ namespace GDMENUCardManager
                 }
                 if (hit > pos)
                     tb.Inlines.Add(new Run(text.Substring(pos, hit - pos)));
-                tb.Inlines.Add(new Run(text.Substring(hit, query.Length))
-                {
-                    Background = MatchBrush,
-                    Foreground = Brushes.Black,
-                });
+                var match = new Run(text.Substring(hit, query.Length));
+                match.SetResourceReference(TextElement.BackgroundProperty, "Theme.Mark");
+                match.SetResourceReference(TextElement.ForegroundProperty, "Theme.OnMark");
+                tb.Inlines.Add(match);
                 pos = hit + query.Length;
             }
         }
