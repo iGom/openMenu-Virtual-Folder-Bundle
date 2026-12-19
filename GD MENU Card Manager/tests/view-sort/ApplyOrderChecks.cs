@@ -55,6 +55,25 @@ internal static partial class ViewSortChecks
         Command("ButtonRedo_Click", null, null);
         Check(Rows().SequenceEqual(applied) && grid.SelectedItem == rows[2], "Redo Apply");
         Console.WriteLine("PASS S08-01 filters, confirmation, full group order, SD identities, Reset, Undo and Redo");
+
+        // A row can arrive while a modal prompt dispatches messages. Never
+        // replay the older snapshot over a newly added or pending image.
+        rows = FolderSample();
+        window.GroupByFolder = true;
+        var pending = Game(0, "Zulu", "Arcade", "AB2", "1/1", 1, "J");
+        Command("ApplyViewOrder", new Func<bool>(() =>
+        {
+            Card.ItemList.Add(pending);
+            return true;
+        }));
+        Check(Card.ItemList.SequenceEqual(rows.Append(pending)) && !Card.UndoManager.CanUndo &&
+            window.GroupByFolder && window.CanApplyViewOrder, "Stale confirmation discarded a new image");
+        Expect(1, 2, 4, 0, 3, 5, 6);
+        var grouped = Rows();
+        Attempt(true);
+        Check(grouped.SequenceEqual(Card.ItemList) && !window.GroupByFolder && !window.HasViewSort &&
+            Card.ItemList[3] == pending && pending.SdNumber == 0, "Group-only order with duplicate title or serial");
+        Console.WriteLine("PASS S08-01b stale confirmation, grouping without sort and pending game with matching metadata");
     }
 }
 #endif

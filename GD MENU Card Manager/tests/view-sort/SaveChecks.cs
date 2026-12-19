@@ -125,8 +125,9 @@ internal static partial class ViewSortChecks
         {
             expected = new[] { games[1], games[2], games[0] };
             Command("ApplyViewOrder", new Func<bool>(() => true));
-            Check(Card.ItemList.SequenceEqual(expected) && !window.HasViewSort && !window.GroupByFolder,
-                "Apply before Save");
+            Check(Card.ItemList.SequenceEqual(expected) && !window.HasViewSort && !window.GroupByFolder &&
+                games.Select(g => g.SdNumber).SequenceEqual(new[] { 2, 10, 100 }) &&
+                !File.Exists(Path.Combine(path, "DISCLIST.TXT")), "Apply before Save");
             foreach (var game in games)
                 Check(File.ReadAllText(Path.Combine(path, game.SdNumber.ToString("00"), "disc.cdi")) ==
                     game.ProductNumber, "Apply renumbered or moved an image early");
@@ -160,6 +161,18 @@ internal static partial class ViewSortChecks
 #endif
         var menu = File.ReadAllText(Path.Combine(path, "MENU_DEBUG.TXT"));
         var result = new List<string> { menu, File.ReadAllText(Path.Combine(path, "DISCLIST.TXT")) };
+        if (apply)
+        {
+            Check(Directory.GetFiles(path, "disc.cdi", SearchOption.AllDirectories).Length == expected.Length,
+                "Extra or missing CD images after Apply and Save");
+            int last = -1;
+            foreach (var item in expected)
+            {
+                int index = result[1].IndexOf(item.ProductNumber, StringComparison.Ordinal);
+                Check(index > last, "Wrong disc list order for " + item.ProductNumber);
+                last = index;
+            }
+        }
         for (int i = 0; i < games.Length; i++)
         {
             var number = (i + 2).ToString("00");
