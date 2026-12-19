@@ -1,4 +1,4 @@
-# Stage 07 — Folder grouping and Reset View in WPF
+# Stage 08 — Apply View Order and WPF appearance
 
 The Windows workflow publishes one WPF x64 build when a completed stage updates this file. Intermediate commits leave the workflow idle.
 
@@ -21,7 +21,7 @@ The WPF client saves the preferred keys and directions in `%LOCALAPPDATA%\GDMENU
 
 ## Automatic folder colors
 
-Folder colors is on by default in openMenu. It colors each row from the full, normalized primary folder path using a stable case-sensitive hash. Additional folders, serials and SD positions do not determine the color. Renaming a folder recalculates its tint. Folders can share a tint. The menu, games without a primary folder, gdMenu and high-contrast mode keep the system background. Selection takes priority over search, which takes priority over the folder tint.
+Folder colors is on by default in openMenu. It colors each row from the full, normalized primary folder path using a stable case-sensitive hash. Additional folders, serials and SD positions do not determine the color. Renaming a folder recalculates its tint. Folders can share a tint. The menu, games without a primary folder, gdMenu and high-contrast mode keep the current neutral background. Selection takes priority over search, which takes priority over the folder tint.
 
 The switch persists alongside the view sort settings for this Windows user. Disabling it leaves the card and the sort order untouched.
 
@@ -43,6 +43,18 @@ Group by Folder uses the full primary path, even for games included by an altern
 
 Reset View clears search, text and folder filters, grouping and saved sort keys. The local color mode, palette and manual overrides survive. Folder filters and grouping are temporary, scoped to the current card session in openMenu.
 
+## Apply View Order
+
+Sort headers and grouping only change the display. Apply View Order asks for confirmation before using the complete displayed order as the new save order. The flattened view includes collapsed groups and off-screen games. Both filters must be clear. A search highlight by itself is safe. The command checks every object against the source and rejects stale confirmations.
+
+Apply keeps the menu first, clears grouping and the saved sort, and records a single Undo step when the source order changes. Reset View keeps that order. Save Changes performs the actual SD renumbering and menu rebuild. Sort List remains available as a separate command.
+
+## Appearance
+
+Appearance in the Games List header changes the WPF application theme in both menu modes. System follows the Windows app preference. Light and Dark override it until high contrast takes priority. Native dialogs use their Windows appearance.
+
+The openMenu game list supports Whole row or Folder cell and intensity from 0 to 100 percent. Classic preserves the original palette. Vivid, Warm and Cool use the same stable folder identity and saved palette seed. The intensity slider blends a display copy against the current background, preserving manual RGB values. All options share the local view settings file.
+
 ## Automated checks
 
 The WPF job constructs the application grid without starting drive detection. S01 checks all header cycles, source identities, SD numbers, selection, filtering, edits, menu modes, Sort List and history. S01-13 compares two real Manager.Save calls on synthetic directories, including the generated menu, disc list, sidecars and image markers.
@@ -56,3 +68,7 @@ S03 checks a three-key order, live changes to secondary keys, priority indicator
 S04 checks known colors for light and dark backgrounds and lays out the WPF grid to inspect row brushes, header priority numbers, mode changes, selection and search. A temporary settings file checks that the color switch and sort keys survive together.
 
 S07 checks the WPF group containers, expansion state, live edits, folder and text filters, selection and persisted colors after Reset View. A third Manager.Save compares the same card data with collapsed groups, two sort keys and manual colors, then verifies color assignments after renumbering.
+
+S08 checks Apply cancellation, blocked filters, collapsed groups with multiple keys, a changed source during confirmation, pending games, Reset View and Undo/Redo. A fourth isolated Manager.Save verifies the explicitly applied order, image count, identifiers, menu, disc list and color restoration.
+
+The appearance checks exercise theme switching, actual WPF controls and brushes, matching text, folder-only scope, palette choices, intensity and preference reload. Simulated Windows preference changes exercise the system and high-contrast transitions without modifying the runner settings.
