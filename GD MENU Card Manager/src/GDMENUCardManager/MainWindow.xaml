@@ -28,6 +28,7 @@
             <conv:CanReadIpBinConverter x:Key="CanReadIpBin"/>
 
             <local:FolderColorConverter x:Key="FolderColor"/>
+            <local:RowTextConverter x:Key="RowText"/>
 
             <DataTemplate x:Key="RankedSortHeader">
                 <StackPanel Orientation="Horizontal">
@@ -252,6 +253,7 @@
                     <DataGrid.RowStyle>
                         <Style TargetType="DataGridRow" BasedOn="{StaticResource {x:Type DataGridRow}}">
                             <Setter Property="ContextMenu" Value="{StaticResource rowmenu}" />
+                            <Setter Property="Foreground" Value="{Binding Background, RelativeSource={RelativeSource Self}, Converter={StaticResource RowText}}"/>
                             <Setter Property="Background">
                                 <Setter.Value>
                                     <MultiBinding Converter="{StaticResource FolderColor}" Mode="OneWay">
@@ -259,8 +261,9 @@
                                         <Binding Path="Folder"/>
                                         <Binding Path="SdNumber"/>
                                         <Binding Path="Ip"/>
-                                        <Binding Path="DataContext.AutomaticFolderColors" RelativeSource="{RelativeSource AncestorType=DataGrid}"/>
+                                        <Binding Path="DataContext" RelativeSource="{RelativeSource AncestorType=DataGrid}"/>
                                         <Binding Path="DataContext.MenuKindSelected" RelativeSource="{RelativeSource AncestorType=DataGrid}"/>
+                                        <Binding Path="DataContext.ColorRevision" RelativeSource="{RelativeSource AncestorType=DataGrid}"/>
                                     </MultiBinding>
                                 </Setter.Value>
                             </Setter>

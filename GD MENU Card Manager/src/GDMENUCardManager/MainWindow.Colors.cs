@@ -1,0 +1,156 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using System.Windows;
+using GDMENUCardManager.Core;
+
+namespace GDMENUCardManager
+{
+    public partial class MainWindow
+    {
+        private readonly Dictionary<GdItem, ItemColor> _activeColors = new();
+        public int ColorRevision { get; private set; }
+        internal uint PaletteSeed => _preferences.PaletteSeed;
+
+        // Preserve the stage 04 preference. Disabled wins over the manual-only setting.
+        public int ColorMode
+        {
+            get => !_preferences.AutomaticFolderColors ? 2 : _preferences.ManualColorsOnly ? 1 : 0;
+            set
+            {
+                if (value is < 0 or > 2 || value == ColorMode)
+                    return;
+                _preferences.AutomaticFolderColors = value != 2;
+                _preferences.ManualColorsOnly = value == 1;
+                RefreshColors();
+            }
+        }
+
+        public bool AutomaticFolderColors
+        {
+            get => ColorMode == 0;
+            set => ColorMode = value ? 0 : 2;
+        }
+
+        private void RefreshColors(bool save = true)
+        {
+            ColorRevision++;
+            RaisePropertyChanged(nameof(ColorMode));
+            RaisePropertyChanged(nameof(AutomaticFolderColors));
+            RaisePropertyChanged(nameof(ColorRevision));
+            if (save)
+                SaveViewPreferences();
+        }
+
+        internal int? ManualColor(GdItem item)
+        {
+            if (_activeColors.TryGetValue(item, out var assignment))
+                return assignment.Rgb;
+            if (!string.IsNullOrEmpty(item.Folder) && _preferences.FolderColors.TryGetValue(item.Folder, out int folder))
+                return folder;
+            return null;
+        }
+
+        private static bool IsGame(GdItem item) => item != null && item.SdNumber != 1 && !item.IsMenuItem;
+
+        private async Task RestoreItemColors()
+        {
+            if (_preferences.ItemColors.Count == 0)
+                return;
+
+            var saved = _preferences.ItemColors.ToLookup(c => c.Location);
+            var candidates = Manager.ItemList.Where(IsGame)
+                .Where(i => !_activeColors.ContainsKey(i) && saved.Contains(ItemColor.Address(i))).ToArray();
+            var restored = await Task.Run(() => candidates.Select(i =>
+            {
+                string stamp = ItemColor.Sample(i);
+                return (Item: i, Color: saved[ItemColor.Address(i)].FirstOrDefault(c => c.Stamp == stamp));
+            }).ToList());
+            foreach (var pair in restored)
+                if (pair.Color != null)
+                    _activeColors[pair.Item] = pair.Color;
+            RefreshColors(false);
+        }
+
+        // Keep references through Undo and Sort List. After a successful card save the
+        // same objects can have new numeric folders or newly converted image files.
+        private async Task RefreshSavedColors()
+        {
+            if (_activeColors.Count == 0)
+                return;
+            var games = Manager.ItemList.Where(_activeColors.ContainsKey).ToArray();
+            var updates = await Task.Run(() => games.Select(i =>
+                (Item: i, Address: ItemColor.Address(i), Stamp: ItemColor.Sample(i))).ToArray());
+            foreach (var update in updates)
+            {
+                var assignment = _activeColors[update.Item];
+                if (update.Stamp == null)
+                    continue;
+                assignment.Location = update.Address;
+                assignment.Stamp = update.Stamp;
+                assignment.Label = update.Item.Name;
+                if (!_preferences.ItemColors.Contains(assignment))
+                    _preferences.ItemColors.Add(assignment);
+            }
+            RefreshColors();
+        }
+
+        private async Task SetItemColors(GdItem[] games, int? rgb)
+        {
+            var targets = games.Where(IsGame).Distinct().ToArray();
+            if (targets.Length == 0)
+                return;
+            var assignments = rgb.HasValue ? await Task.Run(() => targets.Select(i => new ItemColor
+            {
+                Location = ItemColor.Address(i), Stamp = ItemColor.Sample(i), Label = i.Name, Rgb = rgb.Value
+            }).ToArray()) : null;
+            bool temporary = false;
+            for (int index = 0; index < targets.Length; index++)
+            {
+                var item = targets[index];
+                if (_activeColors.Remove(item, out var previous))
+                    _preferences.ItemColors.Remove(previous);
+                if (assignments == null)
+                    continue;
+                var assignment = assignments[index];
+                _activeColors[item] = assignment;
+                if (assignment.Stamp == null)
+                {
+                    temporary = true;
+                    continue;
+                }
+                _preferences.ItemColors.RemoveAll(c => c.Location == assignment.Location && c.Stamp == assignment.Stamp);
+                _preferences.ItemColors.Add(assignment);
+            }
+            RefreshColors();
+            if (temporary)
+                ViewSortHint.Text = "  •  Some images could not be read. Their colors are temporary.";
+        }
+
+        private void SetFolderColor(string folder, int? rgb)
+        {
+            if (string.IsNullOrWhiteSpace(folder))
+                return;
+            if (rgb.HasValue)
+                _preferences.FolderColors[folder] = rgb.Value;
+            else
+                _preferences.FolderColors.Remove(folder);
+            RefreshColors();
+        }
+
+        private void ResetManualColors()
+        {
+            _activeColors.Clear();
+            _preferences.ItemColors.Clear();
+            _preferences.FolderColors.Clear();
+            RefreshColors();
+        }
+
+        private void RegeneratePalette()
+        {
+            _preferences.PaletteSeed = unchecked(_preferences.PaletteSeed + 2654435769u);
+            RefreshColors();
+        }
+    }
+}

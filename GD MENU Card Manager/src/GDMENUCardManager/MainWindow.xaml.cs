@@ -237,19 +237,6 @@ namespace GDMENUCardManager
 
         private readonly HashSet<GdItem> _searchItems = new();
 
-        public bool AutomaticFolderColors
-        {
-            get => _preferences.AutomaticFolderColors;
-            set
-            {
-                if (value == _preferences.AutomaticFolderColors)
-                    return;
-                _preferences.AutomaticFolderColors = value;
-                RaisePropertyChanged();
-                SaveViewPreferences();
-            }
-        }
-
         public bool IsArtworkEnabled
         {
             get { return !Manager.ArtworkDisabled; }
@@ -506,7 +493,9 @@ namespace GDMENUCardManager
                     migrationApproved = migrationDialog.Proceed;
                 }
 
+                _activeColors.Clear();
                 await Manager.LoadItemsFromCard();
+                await RestoreItemColors();
 
                 if (migrationApproved)
                 {
@@ -789,6 +778,7 @@ namespace GDMENUCardManager
 
                 if (await Manager.Save(TempFolder))
                 {
+                    await RefreshSavedColors();
                     MessageBox.Show(this, "Done!", "Information", MessageBoxButton.OK, MessageBoxImage.None);
                 }
             }

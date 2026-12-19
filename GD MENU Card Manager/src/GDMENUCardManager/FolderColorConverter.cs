@@ -8,27 +8,55 @@ using GDMENUCardManager.Core;
 
 namespace GDMENUCardManager
 {
+    public sealed class RowTextConverter : IValueConverter
+    {
+        public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+        {
+            if (value is not SolidColorBrush brush || SystemParameters.HighContrast ||
+                brush.Color == SystemColors.WindowColor)
+                return SystemColors.WindowTextBrush;
+            static double Linear(double c) => c <= 0.04045 ? c / 12.92 : Math.Pow((c + 0.055) / 1.055, 2.4);
+            var rgb = brush.Color;
+            double luminance = 0.2126 * Linear(rgb.R / 255d) + 0.7152 * Linear(rgb.G / 255d)
+                + 0.0722 * Linear(rgb.B / 255d);
+            return luminance > 0.179 ? Brushes.Black : Brushes.White;
+        }
+
+        public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>
+            throw new NotSupportedException();
+    }
+
     public sealed class FolderColorConverter : IMultiValueConverter
     {
-        // Cache only the finite set of tints, never game objects or folder names.
+        // No game objects or folder names are retained by the converter.
         private readonly Dictionary<Color, SolidColorBrush> _brushes = new();
 
         public object Convert(object[] values, Type targetType, object parameter, CultureInfo culture)
         {
             // Ip is also bound so late menu detection invalidates a recycled row.
-            if (values[0] is not GdItem item || values[1] is not string folder ||
-                string.IsNullOrWhiteSpace(folder) || values[2] is not int number || number == 1 ||
-                item.IsMenuItem || values[4] is not true || values[5] is not MenuKind.openMenu ||
-                SystemParameters.HighContrast)
+            if (values[0] is not GdItem item || values[2] is not int number || number == 1 ||
+                item.IsMenuItem || values[4] is not MainWindow window || window.ColorMode == 2 ||
+                values[5] is not MenuKind.openMenu || SystemParameters.HighContrast)
                 return SystemColors.WindowBrush;
 
-            var background = SystemColors.WindowColor;
-            bool dark = 299 * background.R + 587 * background.G + 114 * background.B < 128000;
-            Color color = Tint(folder, dark);
+            Color color;
+            if (window.ManualColor(item) is int rgb)
+                color = FromRgb(rgb);
+            else if (window.AutomaticFolderColors && values[1] is string folder && !string.IsNullOrWhiteSpace(folder))
+            {
+                var background = SystemColors.WindowColor;
+                bool dark = 299 * background.R + 587 * background.G + 114 * background.B < 128000;
+                color = PaletteColor(folder, dark, window.PaletteSeed);
+            }
+            else
+                return SystemColors.WindowBrush;
+
             if (!_brushes.TryGetValue(color, out var brush))
             {
                 brush = new SolidColorBrush(color);
                 brush.Freeze();
+                if (_brushes.Count >= 2048)
+                    _brushes.Clear();
                 _brushes.Add(color, brush);
             }
             return brush;
@@ -39,9 +67,13 @@ namespace GDMENUCardManager
 
         // GdItem.Folder is already normalized. Use the full, case-sensitive primary
         // path, just like the folder tools. FNV-1a gives the same value across runs.
-        internal static Color Tint(string folder, bool dark)
+        internal static Color Tint(string folder, bool dark) => PaletteColor(folder, dark, 0);
+
+        internal static Color FromRgb(int rgb) => Color.FromRgb((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb);
+
+        private static Color PaletteColor(string folder, bool dark, uint seed)
         {
-            uint hash = 2166136261;
+            uint hash = 2166136261 ^ seed;
             foreach (char ch in folder)
                 hash = unchecked((hash ^ ch) * 16777619u);
 
