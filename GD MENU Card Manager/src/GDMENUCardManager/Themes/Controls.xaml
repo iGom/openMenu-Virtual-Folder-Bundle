@@ -3,6 +3,8 @@
     <ResourceDictionary.MergedDictionaries>
         <ResourceDictionary Source="Inputs.xaml"/>
         <ResourceDictionary Source="Grid.xaml"/>
+        <ResourceDictionary Source="Scrolling.xaml"/>
+        <ResourceDictionary Source="Menus.xaml"/>
     </ResourceDictionary.MergedDictionaries>
     <Style x:Key="AppWindow" TargetType="Window">
         <Setter Property="Background" Value="{DynamicResource Theme.Window}"/>
