@@ -383,6 +383,8 @@ namespace GDMENUCardManager
             var visibility = openMenu ? Visibility.Visible : Visibility.Collapsed;
             FolderColumn.Visibility = TypeColumn.Visibility = ArtColumn.Visibility = visibility;
             DiscColumn.IsReadOnly = !openMenu;
+            if (!openMenu && HasFolderFilter)
+                SetFolderFilter(null, false);
             ApplyAvailableKeys();
         }
 
@@ -494,6 +496,8 @@ namespace GDMENUCardManager
                 }
 
                 _activeColors.Clear();
+                if (IsFilterActive)
+                    ClearFilterFromGrid();
                 await Manager.LoadItemsFromCard();
                 await RestoreItemColors();
 
@@ -2833,38 +2837,13 @@ namespace GDMENUCardManager
                 UpdateMatch(item);
         }
 
-        private void ApplyFilterToGrid(string filterText)
-        {
-            if (!CommitGridEdit())
-                return;
-
-            // Changing the search box later must not change the applied filter.
-            var view = (ListCollectionView)CollectionViewSource.GetDefaultView(Manager.ItemList);
-            using (view.DeferRefresh())
-            {
-                view.LiveFilteringProperties.Clear();
-                if (filterText != null)
-                {
-                    view.LiveFilteringProperties.Add(nameof(GdItem.Name));
-                    view.LiveFilteringProperties.Add(nameof(GdItem.ProductNumber));
-                }
-                view.Filter = filterText == null ? null :
-                    obj => obj is GdItem item && FilterInItem(item, filterText);
-                view.IsLiveFiltering = filterText != null;
-            }
-            Filter = filterText;
-            IsFilterActive = filterText != null;
-        }
-
-        private void ClearFilterFromGrid() => ApplyFilterToGrid(null);
-
         private async void ButtonFilter_Click(object sender, RoutedEventArgs e)
         {
             if (!await PrepareSearch())
                 return;
 
             var filterText = Filter.Trim();
-            if (!Manager.ItemList.Any(item => FilterInItem(item, filterText)))
+            if (!Manager.ItemList.Any(item => MatchesFolders(item) && FilterInItem(item, filterText)))
             {
                 MessageBox.Show(this, "No matches found.", "Information", MessageBoxButton.OK, MessageBoxImage.None);
                 return;
