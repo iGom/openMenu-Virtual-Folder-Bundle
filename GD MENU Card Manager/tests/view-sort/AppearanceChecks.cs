@@ -137,6 +137,8 @@ internal static partial class ViewSortChecks
 
     private static void CheckTemplates(ComboBox theme, Slider slider)
     {
+        Check(grid.TryFindResource(new ComponentResourceKey(typeof(DataGrid), "DataGridSelectAllButtonStyle"))
+            is Style, "Grid selection corner resource");
         var menu = (ContextMenu)grid.FindResource("rowmenu");
         var sub = menu.Items.OfType<MenuItem>().Single(item => item.Name == "RowColorMenu");
         var editor = new ComboBox { IsEditable = true, Text = "Arcade" };

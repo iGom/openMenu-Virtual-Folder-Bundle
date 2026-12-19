@@ -11,7 +11,7 @@
         <Setter Property="Background" Value="{DynamicResource Theme.Window}"/>
         <Setter Property="Foreground" Value="{DynamicResource Theme.Text}"/>
     </Style>
-    <Style x:Key="{x:Static DataGrid.SelectAllButtonStyleKey}" TargetType="Button">
+    <Style x:Key="{ComponentResourceKey TypeInTargetAssembly={x:Type DataGrid}, ResourceId=DataGridSelectAllButtonStyle}" TargetType="Button">
         <Setter Property="Focusable" Value="False"/>
         <Setter Property="Template">
             <Setter.Value>

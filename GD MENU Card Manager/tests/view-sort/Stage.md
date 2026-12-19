@@ -71,4 +71,4 @@ S07 checks the WPF group containers, expansion state, live edits, folder and tex
 
 S08 checks Apply cancellation, blocked filters, collapsed groups with multiple keys, a changed source during confirmation, pending games, Reset View and Undo/Redo. A fourth isolated Manager.Save verifies the explicitly applied order, image count, identifiers, menu, disc list and color restoration.
 
-The appearance checks exercise theme switching, actual WPF controls and brushes, matching text, folder-only scope, palette choices, intensity and preference reload. Simulated Windows preference changes exercise the system and high-contrast transitions without modifying the runner settings.
+The appearance checks exercise theme switching, the WPF grid selection corner, control templates and brushes, matching text, folder-only scope, palette choices, intensity and preference reload. Simulated Windows preference changes exercise the system and high-contrast transitions without modifying the runner settings.
