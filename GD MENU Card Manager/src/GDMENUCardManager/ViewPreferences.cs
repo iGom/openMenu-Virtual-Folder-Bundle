@@ -10,7 +10,7 @@ using GDMENUCardManager.Core;
 
 namespace GDMENUCardManager
 {
-    // Per-user display settings. This file never contains a drive, game or card path.
+    // Local display settings. Store virtual folder names and titles, never physical paths.
     internal sealed class ViewPreferences
     {
         private static readonly JsonSerializerOptions Format = new()
@@ -21,6 +21,10 @@ namespace GDMENUCardManager
 
         public List<GameSortKey> Sort { get; set; } = new();
         public bool AutomaticFolderColors { get; set; } = true;
+        public bool ManualColorsOnly { get; set; }
+        public uint PaletteSeed { get; set; }
+        public Dictionary<string, int> FolderColors { get; set; } = new(StringComparer.Ordinal);
+        public List<ItemColor> ItemColors { get; set; } = new();
 
         public static ViewPreferences Read(string path, IEnumerable<string> members)
         {
@@ -30,13 +34,19 @@ namespace GDMENUCardManager
             try
             {
                 using var stream = File.OpenRead(path);
-                if (stream.Length > 65536)
+                if (stream.Length > 16 * 1024 * 1024)
                     return new ViewPreferences();
                 var preferences = JsonSerializer.Deserialize<ViewPreferences>(stream, Format) ?? new ViewPreferences();
                 var allowed = members.ToHashSet(StringComparer.Ordinal);
                 preferences.Sort = (preferences.Sort ?? new List<GameSortKey>())
                     .Where(key => key != null && Enum.IsDefined(typeof(ListSortDirection), key.Direction)
                         && allowed.Remove(key.Member)).ToList();
+                preferences.FolderColors = (preferences.FolderColors ?? new Dictionary<string, int>())
+                    .Where(p => !string.IsNullOrWhiteSpace(p.Key) && p.Value is >= 0 and <= 0xffffff)
+                    .ToDictionary(p => p.Key, p => p.Value, StringComparer.Ordinal);
+                preferences.ItemColors ??= new List<ItemColor>();
+                preferences.ItemColors.RemoveAll(c => c?.Location?.Length != 64 || c.Stamp?.Length != 64 ||
+                    c.Rgb is < 0 or > 0xffffff);
                 return preferences;
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
