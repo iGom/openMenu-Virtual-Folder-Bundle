@@ -244,6 +244,16 @@
                                 <Separator/>
                                 <MenuItem x:Name="MenuItemAssignFolder" Header="Assign Folder Path" Click="MenuItemAssignFolder_Click" CommandParameter="{Binding Path=., Mode=OneWay}"/>
                                 <MenuItem x:Name="MenuItemAssignAltFolders" Header="Assign Additional Folder Paths" Click="MenuItemAssignAltFolders_Click" CommandParameter="{Binding Path=., Mode=OneWay}"/>
+                                <Separator x:Name="ColorSeparator"/>
+                                <MenuItem Header="Row colors" x:Name="RowColorMenu">
+                                    <MenuItem Header="Set color for this game…" Click="RowColor_Click" Tag="Item"/>
+                                    <MenuItem Header="Set color for selected games…" Click="RowColor_Click" Tag="Selection"/>
+                                    <MenuItem Header="Set color for this folder…" Click="RowColor_Click" Tag="Folder"/>
+                                    <Separator/>
+                                    <MenuItem Header="Reset this game" Click="RowColor_Click" Tag="ResetItem"/>
+                                    <MenuItem Header="Reset selected games" Click="RowColor_Click" Tag="ResetSelection"/>
+                                    <MenuItem Header="Reset this folder" Click="RowColor_Click" Tag="ResetFolder"/>
+                                </MenuItem>
                                 <Separator x:Name="SeparatorSortSelection"/>
                                 <MenuItem x:Name="MenuItemSortSelectionTitle" Header="Sort selection by Title" Click="MenuItemSortSelectionTitle_Click"/>
                                 <MenuItem x:Name="MenuItemSortSelectionFolder" Header="Sort selection by Folder and Title" Click="MenuItemSortSelectionFolder_Click"/>

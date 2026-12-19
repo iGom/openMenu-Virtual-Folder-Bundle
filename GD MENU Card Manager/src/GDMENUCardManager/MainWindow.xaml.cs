@@ -1119,6 +1119,7 @@ namespace GDMENUCardManager
                     else if (result.IsAdd && result.AddedItems.Count > 0)
                     {
                         // Check for serial translations that were applied to added items
+                        await RestoreItemColors();
                         await ShowSerialTranslationDialogIfNeeded();
                     }
 
@@ -1669,6 +1670,8 @@ namespace GDMENUCardManager
                 // Exclude menu entry (folder 01) from count
                 int count = dg1.SelectedItems.Cast<GdItem>().Count(x => x.SdNumber != 1);
                 bool isMultiple = count > 1;
+
+                ConfigureRowColors(menu);
 
                 // Update title header
                 var titleItem = menu.Items.OfType<MenuItem>()
@@ -2644,6 +2647,7 @@ namespace GDMENUCardManager
                             "Information", MessageBoxButton.OK, MessageBoxImage.None);
                     }
 
+                    await RestoreItemColors();
                     // Check for serial translations that were applied
                     await ShowSerialTranslationDialogIfNeeded();
 

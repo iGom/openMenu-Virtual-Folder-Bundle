@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Controls;
 using GDMENUCardManager.Core;
 
 namespace GDMENUCardManager
@@ -137,6 +138,67 @@ namespace GDMENUCardManager
             else
                 _preferences.FolderColors.Remove(folder);
             RefreshColors();
+        }
+
+        private GdItem _contextGame;
+
+        private void ConfigureRowColors(ContextMenu menu)
+        {
+            _contextGame = (menu.PlacementTarget as DataGridRow)?.Item as GdItem ?? dg1.SelectedItem as GdItem;
+            var colors = menu.Items.OfType<MenuItem>().First(m => m.Name == "RowColorMenu");
+            colors.Visibility = MenuKindSelected == MenuKind.openMenu && IsGame(_contextGame)
+                ? Visibility.Visible : Visibility.Collapsed;
+            menu.Items.OfType<Separator>().First(m => m.Name == "ColorSeparator").Visibility = colors.Visibility;
+            if (colors.Visibility != Visibility.Visible)
+                return;
+
+            var selected = dg1.SelectedItems.Cast<GdItem>().Where(IsGame).ToArray();
+            string folder = _contextGame.Folder;
+            foreach (var entry in colors.Items.OfType<MenuItem>())
+            {
+                entry.IsEnabled = (string)entry.Tag switch
+                {
+                    "Folder" => !string.IsNullOrEmpty(folder),
+                    "ResetFolder" => !string.IsNullOrEmpty(folder) && _preferences.FolderColors.ContainsKey(folder),
+                    "ResetItem" => _activeColors.ContainsKey(_contextGame),
+                    "Selection" => selected.Length > 1,
+                    "ResetSelection" => selected.Length > 1 && selected.Any(_activeColors.ContainsKey),
+                    _ => true
+                };
+            }
+        }
+
+        private async void RowColor_Click(object sender, RoutedEventArgs e)
+        {
+            var game = _contextGame;
+            if (IsBusy || !IsGame(game) || !CommitGridEdit())
+                return;
+            string action = (string)((MenuItem)sender).Tag;
+            bool folder = action.EndsWith("Folder", StringComparison.Ordinal);
+            var games = action.EndsWith("Selection", StringComparison.Ordinal)
+                ? dg1.SelectedItems.Cast<GdItem>().Where(IsGame).ToArray() : new[] { game };
+            int? rgb = null;
+            if (!action.StartsWith("Reset", StringComparison.Ordinal))
+            {
+                var title = folder ? $"Folder  •  {game.Folder}" :
+                    games.Length > 1 ? $"{games.Length} selected games" : game.Name;
+                var initial = folder ? _preferences.FolderColors.GetValueOrDefault(game.Folder, 0xc6e3ff) :
+                    ManualColor(game) ?? 0xc6e3ff;
+                var picker = new RowColorPicker(title, initial) { Owner = this };
+                if (picker.ShowDialog() != true)
+                    return;
+                rgb = picker.Rgb;
+            }
+
+            IsBusy = true;
+            try
+            {
+                if (folder)
+                    SetFolderColor(game.Folder, rgb);
+                else
+                    await SetItemColors(games, rgb);
+            }
+            finally { IsBusy = false; }
         }
 
         private void ResetManualColors()
