@@ -13,6 +13,7 @@ namespace GDMENUCardManager
     {
         private static ResourceDictionary _palette;
         private static string _choice = "System";
+        internal static bool HighContrast { get; private set; }
         internal static bool IsDark { get; private set; }
         internal static SolidColorBrush Field { get; private set; }
         internal static event Action Changed;
@@ -76,8 +77,15 @@ namespace GDMENUCardManager
             if (app == null || (!force && choice == _choice && _palette != null))
                 return;
             _choice = choice;
-            bool contrast = SystemParameters.HighContrast;
-            IsDark = !contrast && (choice == "Dark" || (choice == "System" && WindowsUsesDarkApps()));
+            UpdatePalette(SystemParameters.HighContrast, choice == "System" && WindowsUsesDarkApps());
+        }
+
+        // Resolve one consistent snapshot for controls, row converters and open dialogs.
+        private static void UpdatePalette(bool contrast, bool darkApps)
+        {
+            var app = Application.Current;
+            HighContrast = contrast;
+            IsDark = !contrast && (_choice == "Dark" || (_choice == "System" && darkApps));
 
             SolidColorBrush Pick(int light, int dark, SolidColorBrush accessible)
             {
@@ -93,14 +101,14 @@ namespace GDMENUCardManager
             {
                 ["Theme.Window"] = Pick(0xf5f6f8, 0x22262d, SystemColors.WindowBrush),
                 ["Theme.Field"] = Field,
-                ["Theme.Surface"] = Pick(0xf0f2f5, 0x303641, SystemColors.ControlBrush),
+                ["Theme.Surface"] = Pick(0xf0f2f5, 0x303641, SystemColors.WindowBrush),
                 ["Theme.Text"] = Pick(0x20242b, 0xf0f3f7, SystemColors.WindowTextBrush),
                 ["Theme.Muted"] = Pick(0x536071, 0xb4bfce, SystemColors.GrayTextBrush),
                 ["Theme.Border"] = Pick(0x9ca6b4, 0x687485, SystemColors.WindowTextBrush),
                 ["Theme.Grid"] = Pick(0xd6dce4, 0x485261, SystemColors.WindowTextBrush),
-                ["Theme.Hover"] = Pick(0xdcecff, 0x394e67, SystemColors.ControlBrush),
+                ["Theme.Hover"] = Pick(0xdcecff, 0x394e67, SystemColors.WindowBrush),
                 ["Theme.Accent"] = Pick(0x005db4, 0x86c3ff, SystemColors.HotTrackBrush),
-                ["Theme.Highlight"] = IsDark ? Pick(0, 0x205994, null) : SystemColors.HighlightBrush,
+                ["Theme.Highlight"] = IsDark ? Pick(0x205994, 0x205994, SystemColors.HighlightBrush) : SystemColors.HighlightBrush,
                 ["Theme.OnHighlight"] = IsDark ? Brushes.White : SystemColors.HighlightTextBrush,
                 ["Theme.Match"] = Pick(0xfbf0c4, 0x594313, SystemColors.HighlightBrush),
                 ["Theme.OnMatch"] = Pick(0x202020, 0xfff5d0, SystemColors.HighlightTextBrush),

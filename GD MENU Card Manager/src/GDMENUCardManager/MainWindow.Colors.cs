@@ -30,7 +30,7 @@ namespace GDMENUCardManager
                 new AppearanceWindow(this) { Owner = this }.ShowDialog();
         }
 
-        public bool HighContrast => SystemParameters.HighContrast;
+        public bool HighContrast => ThemeManager.HighContrast;
         public IEnumerable<System.Windows.Media.Brush> PaletteSamples =>
             new[] { "Arcade", "Racing", "RPG", "Sports", "Puzzle", "Action" }
                 .Select(path => FolderColorConverter.Sample(path, this));

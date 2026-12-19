@@ -12,7 +12,7 @@ namespace GDMENUCardManager
     {
         public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
         {
-            if (value is not SolidColorBrush brush || (SystemParameters.HighContrast &&
+            if (value is not SolidColorBrush brush || (ThemeManager.HighContrast &&
                 brush.Color == SystemColors.WindowColor))
                 return SystemColors.WindowTextBrush;
             static double Linear(double c) => c <= 0.04045 ? c / 12.92 : Math.Pow((c + 0.055) / 1.055, 2.4);
@@ -43,7 +43,7 @@ namespace GDMENUCardManager
             // Ip is also bound so late menu detection invalidates a recycled row.
             if (values[0] is not GdItem item || values[2] is not int number || number == 1 ||
                 item.IsMenuItem || values[4] is not MainWindow window || window.ColorMode == 2 ||
-                values[5] is not MenuKind.openMenu || SystemParameters.HighContrast)
+                values[5] is not MenuKind.openMenu || ThemeManager.HighContrast)
                 return ThemeManager.Field;
 
             Color color;
@@ -69,7 +69,7 @@ namespace GDMENUCardManager
         }
 
         internal static Brush Sample(string folder, MainWindow window) =>
-            SystemParameters.HighContrast ? ThemeManager.Field :
+            ThemeManager.HighContrast ? ThemeManager.Field :
                 new SolidColorBrush(DisplayColor(PaletteColor(folder, ThemeManager.IsDark, window.PaletteSeed,
                     window.ColorPalette), window.ColorIntensity));
 
