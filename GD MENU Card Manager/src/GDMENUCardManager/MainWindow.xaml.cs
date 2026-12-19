@@ -258,7 +258,10 @@ namespace GDMENUCardManager
 
         public MainWindow()
         {
+            ThemeManager.Install();
             InitializeComponent();
+            ThemeManager.Changed += ThemeChanged;
+            Closed += (_, _) => ThemeManager.Changed -= ThemeChanged;
 
             var compressedFileFormats = new string[] { ".7z", ".rar", ".zip" };
             _ManagerInstance = Core.Manager.CreateInstance(new DependencyManager(), compressedFileFormats);

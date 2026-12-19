@@ -10,6 +10,22 @@ namespace GDMENUCardManager
 {
     public partial class MainWindow
     {
+        public string Theme
+        {
+            get => _preferences.Theme;
+            set
+            {
+                if (value is not ("System" or "Light" or "Dark") || Theme == value)
+                    return;
+                _preferences.Theme = value;
+                ThemeManager.Apply(value);
+                RaisePropertyChanged();
+                SaveViewPreferences();
+            }
+        }
+
+        private void ThemeChanged() => RefreshColors(false);
+
         private readonly Dictionary<GdItem, ItemColor> _activeColors = new();
         public int ColorRevision { get; private set; }
         internal uint PaletteSeed => _preferences.PaletteSeed;

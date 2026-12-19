@@ -20,6 +20,8 @@ namespace GDMENUCardManager
             _preferencesPath = path;
             _preferences = ViewPreferences.Read(path,
                 dg1.Columns.Where(c => c.CanUserSort).Select(c => c.SortMemberPath));
+            ThemeManager.Apply(_preferences.Theme);
+            RaisePropertyChanged(nameof(Theme));
             ApplyAvailableKeys();
             _activeColors.Clear();
             RefreshColors(false);
