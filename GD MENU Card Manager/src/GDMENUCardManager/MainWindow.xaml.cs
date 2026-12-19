@@ -233,7 +233,7 @@ namespace GDMENUCardManager
         public bool IsNotFilterActive => !IsFilterActive;
 
         private GameViewComparer _viewSort;
-        public bool CanReorder => !IsBusy && !IsFilterActive && _viewSort == null;
+        public bool CanReorder => !IsBusy && !IsFilterActive && !GroupByFolder && _viewSort == null;
 
         private readonly HashSet<GdItem> _searchItems = new();
 
@@ -383,6 +383,8 @@ namespace GDMENUCardManager
             var visibility = openMenu ? Visibility.Visible : Visibility.Collapsed;
             FolderColumn.Visibility = TypeColumn.Visibility = ArtColumn.Visibility = visibility;
             DiscColumn.IsReadOnly = !openMenu;
+            if (!openMenu)
+                GroupByFolder = false;
             if (!openMenu && HasFolderFilter)
                 SetFolderFilter(null, false);
             ApplyAvailableKeys();
@@ -496,6 +498,7 @@ namespace GDMENUCardManager
                 }
 
                 _activeColors.Clear();
+                GroupByFolder = false;
                 if (IsFilterActive)
                     ClearFilterFromGrid();
                 await Manager.LoadItemsFromCard();
@@ -2811,6 +2814,8 @@ namespace GDMENUCardManager
                 var item = (GdItem)dg1.Items[(start + offset) % dg1.Items.Count];
                 if (Manager.SearchInItem(item, Filter.Trim()))
                 {
+                    if (_groups != null)
+                        _groups.For(item).Expanded = true;
                     dg1.SelectedItem = item;
                     dg1.ScrollIntoView(item);
                     return true;

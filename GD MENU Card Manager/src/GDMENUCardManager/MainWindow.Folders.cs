@@ -46,7 +46,11 @@ namespace GDMENUCardManager
                 ((i.Folder ?? "") == path || (_includeAlternatives && i.AlternativeFolders.Contains(path)))).ToArray();
             dg1.SelectedItems.Clear();
             foreach (var game in matches)
+            {
+                if (_groups != null)
+                    _groups.For(game).Expanded = true;
                 dg1.SelectedItems.Add(game);
+            }
         }
 
         private void ChooseFolders_Click(object sender, RoutedEventArgs e)

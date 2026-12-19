@@ -225,11 +225,19 @@
                         <Button Padding="7,3" Margin="3,0,0,0" Content="×" ToolTip="Clear folder filter only"
                                 Visibility="{Binding HasFolderFilter, Converter={StaticResource BoolToVisibleOrCollapsed}}"
                                 Click="ClearFolders_Click"/>
+                        <CheckBox VerticalAlignment="Center" Padding="3,0,0,0" Margin="14,0,8,0"
+                                  Content="Group by Folder" IsChecked="{Binding GroupByFolder, Mode=TwoWay}"
+                                  ToolTip="Group games by primary path. Manual moves are unavailable while grouped."/>
+                        <StackPanel Orientation="Horizontal" Visibility="{Binding GroupByFolder, Converter={StaticResource BoolToVisibleOrCollapsed}}">
+                            <Button Content="Expand all" Padding="8,3" Click="ExpandFolders_Click"/>
+                            <Button Content="Collapse all" Padding="8,3" Margin="4,0,0,0" Click="CollapseFolders_Click"/>
+                        </StackPanel>
                     </StackPanel>
                 </WrapPanel>
 
                 <DataGrid x:Name="dg1" ItemsSource="{Binding Manager.ItemList, Mode=OneTime}"
                            AutoGenerateColumns="False" CanUserResizeRows="False"
+                           VirtualizingPanel.IsVirtualizingWhenGrouping="True"
                            CanUserSortColumns="True" Sorting="DataGrid_Sorting" CanUserReorderColumns="False" CanUserAddRows="False"
                            CanUserDeleteRows="False"
                            dd:DragDrop.DropHandler="{Binding Path=., Mode=OneWay}"
@@ -276,6 +284,41 @@
                             </ContextMenu.Items>
                         </ContextMenu>
                     </DataGrid.Resources>
+                    <DataGrid.GroupStyle>
+                        <GroupStyle>
+                            <GroupStyle.ContainerStyle>
+                                <Style TargetType="GroupItem">
+                                    <Setter Property="Template">
+                                        <Setter.Value>
+                                            <ControlTemplate TargetType="GroupItem">
+                                                <Expander IsExpanded="{Binding Name.Expanded, Mode=TwoWay}"
+                                                          Collapsed="FolderCollapsed" HorizontalContentAlignment="Stretch">
+                                                    <Expander.Header>
+                                                        <StackPanel Orientation="Horizontal" Margin="3,4">
+                                                            <TextBlock Text="{Binding Name.Label}" FontWeight="SemiBold"/>
+                                                            <TextBlock Margin="9,0,0,0" Text="{Binding ItemCount}" Opacity="0.75"/>
+                                                        </StackPanel>
+                                                    </Expander.Header>
+                                                    <ItemsPresenter/>
+                                                </Expander>
+                                            </ControlTemplate>
+                                        </Setter.Value>
+                                    </Setter>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Name.IsMenu}" Value="True">
+                                            <Setter Property="Template">
+                                                <Setter.Value>
+                                                    <ControlTemplate TargetType="GroupItem">
+                                                        <ItemsPresenter/>
+                                                    </ControlTemplate>
+                                                </Setter.Value>
+                                            </Setter>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </GroupStyle.ContainerStyle>
+                        </GroupStyle>
+                    </DataGrid.GroupStyle>
                     <DataGrid.RowStyle>
                         <Style TargetType="DataGridRow" BasedOn="{StaticResource {x:Type DataGridRow}}">
                             <Setter Property="ContextMenu" Value="{StaticResource rowmenu}" />
