@@ -138,7 +138,7 @@
                                             Padding="2"
                                             CornerRadius="2">
                                         <Border.ContextMenu>
-                                            <ContextMenu>
+                                            <ContextMenu Style="{StaticResource {x:Type ContextMenu}}">
                                                 <MenuItem Header="Sort contents by Title" Click="SortContents_Click"
                                                           IsEnabled="{Binding CanSortContents}"
                                                           Visibility="{Binding IsSortPending, Converter={StaticResource BoolToVisibleOrCollapsed}, ConverterParameter=Inverse}"/>

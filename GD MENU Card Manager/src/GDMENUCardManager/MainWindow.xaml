@@ -253,7 +253,7 @@
                            PreviewKeyDown="DataGrid_PreviewKeyDown" BeginningEdit="DataGrid_BeginningEdit"
                            CellEditEnding="DataGrid_CellEditEnding" PreparingCellForEdit="DataGrid_PreparingCellForEdit" Margin="0,0,0,8">
                     <DataGrid.Resources>
-                        <ContextMenu x:Key="rowmenu" Opened="ContextMenu_Opened">
+                        <ContextMenu Style="{StaticResource {x:Type ContextMenu}}" x:Key="rowmenu" Opened="ContextMenu_Opened">
                             <ContextMenu.Items>
                                 <MenuItem x:Name="MenuItemTitle" Header="{Binding Name, Mode=OneWay}" IsEnabled="False">
                                     <MenuItem.Icon>

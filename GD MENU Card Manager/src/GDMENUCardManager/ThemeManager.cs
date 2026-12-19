@@ -3,6 +3,7 @@ using System.IO;
 using System.Runtime.InteropServices;
 using System.Security;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Interop;
 using System.Windows.Media;
 using Microsoft.Win32;
@@ -32,6 +33,8 @@ namespace GDMENUCardManager
 
             EventManager.RegisterClassHandler(typeof(Window), FrameworkElement.LoadedEvent,
                 new RoutedEventHandler((sender, _) => UpdateCaption((Window)sender)));
+            EventManager.RegisterClassHandler(typeof(ContextMenu), ContextMenu.OpenedEvent,
+                new RoutedEventHandler(MenuOpened));
             SystemParameters.StaticPropertyChanged += ParametersChanged;
             SystemEvents.UserPreferenceChanged += PreferencesChanged;
             app.Exit += (_, _) =>
@@ -39,6 +42,22 @@ namespace GDMENUCardManager
                 SystemParameters.StaticPropertyChanged -= ParametersChanged;
                 SystemEvents.UserPreferenceChanged -= PreferencesChanged;
             };
+        }
+
+        // A shared row menu is detached while closed. It can miss the application
+        // resource invalidation that reaches windows during a theme change.
+        private static void MenuOpened(object sender, RoutedEventArgs e)
+        {
+            var menu = (ContextMenu)sender;
+            var palette = _palette;
+            menu.Resources.MergedDictionaries.Add(palette);
+            menu.Closed += RemovePalette;
+
+            void RemovePalette(object source, RoutedEventArgs args)
+            {
+                menu.Closed -= RemovePalette;
+                menu.Resources.MergedDictionaries.Remove(palette);
+            }
         }
 
         private static void ParametersChanged(object sender, System.ComponentModel.PropertyChangedEventArgs e)
