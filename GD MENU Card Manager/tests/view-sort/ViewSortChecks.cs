@@ -253,6 +253,7 @@ internal static partial class ViewSortChecks
         CheckRowColors();
         CheckManualColors();
         CheckFolderFilter();
+        CheckGrouping();
 #endif
     }
 }
