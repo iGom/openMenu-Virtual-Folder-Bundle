@@ -1675,6 +1675,12 @@ namespace GDMENUCardManager
                 int count = dg1.SelectedItems.Cast<GdItem>().Count(x => x.SdNumber != 1);
                 bool isMultiple = count > 1;
 
+                _contextGame = (menu.PlacementTarget as DataGridRow)?.Item as GdItem ?? dg1.SelectedItem as GdItem;
+                var visibility = MenuKindSelected == MenuKind.openMenu && IsGame(_contextGame)
+                    ? Visibility.Visible : Visibility.Collapsed;
+                foreach (var entry in menu.Items.OfType<FrameworkElement>())
+                    if (entry.Name is "ShowFolder" or "SelectFolder" or "FolderSeparator")
+                        entry.Visibility = visibility;
                 ConfigureRowColors(menu);
 
                 // Update title header

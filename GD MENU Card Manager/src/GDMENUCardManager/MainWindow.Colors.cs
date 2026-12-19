@@ -140,11 +140,8 @@ namespace GDMENUCardManager
             RefreshColors();
         }
 
-        private GdItem _contextGame;
-
         private void ConfigureRowColors(ContextMenu menu)
         {
-            _contextGame = (menu.PlacementTarget as DataGridRow)?.Item as GdItem ?? dg1.SelectedItem as GdItem;
             var colors = menu.Items.OfType<MenuItem>().First(m => m.Name == "RowColorMenu");
             colors.Visibility = MenuKindSelected == MenuKind.openMenu && IsGame(_contextGame)
                 ? Visibility.Visible : Visibility.Collapsed;

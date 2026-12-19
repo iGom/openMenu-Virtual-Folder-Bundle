@@ -28,6 +28,27 @@ namespace GDMENUCardManager
         private bool MatchesView(object value) => value is GdItem item && MatchesFolders(item) &&
             (_appliedText == null || FilterInItem(item, _appliedText));
 
+        private GdItem _contextGame;
+
+        private void ShowFolder_Click(object sender, RoutedEventArgs e)
+        {
+            if (IsGame(_contextGame))
+                SetFolderFilter(new[] { _contextGame.Folder ?? "" }, _includeAlternatives);
+        }
+
+        private void SelectFolder_Click(object sender, RoutedEventArgs e)
+        {
+            if (!IsGame(_contextGame) || !CommitGridEdit())
+                return;
+
+            string path = _contextGame.Folder ?? "";
+            var matches = dg1.Items.Cast<GdItem>().Where(i => IsGame(i) &&
+                ((i.Folder ?? "") == path || (_includeAlternatives && i.AlternativeFolders.Contains(path)))).ToArray();
+            dg1.SelectedItems.Clear();
+            foreach (var game in matches)
+                dg1.SelectedItems.Add(game);
+        }
+
         private void ChooseFolders_Click(object sender, RoutedEventArgs e)
         {
             if (!CommitGridEdit())
