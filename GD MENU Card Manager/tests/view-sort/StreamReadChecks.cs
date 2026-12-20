@@ -4,6 +4,7 @@ using System.IO;
 using Aaru.DiscImages;
 using Aaru.Filters;
 using DiscUtils;
+using VrSharp.Pvr;
 
 internal static partial class ViewSortChecks
 {
@@ -16,6 +17,24 @@ internal static partial class ViewSortChecks
             base.Read(buffer, offset, Math.Min(count, 3));
 
         public override int Read(Span<byte> buffer) => base.Read(buffer[..Math.Min(buffer.Length, 3)]);
+    }
+
+    private static void CheckTextureReads()
+    {
+        var data = new byte[20];
+        "PVRT"u8.CopyTo(data.AsSpan(4));
+        data[8] = 8;
+        using var stream = new ShortReadStream(data) { Position = 4 };
+        Check(PvrTexture.Is(stream, 16) && stream.Position == 4, "Split PVR probe moved the stream");
+        stream.SetLength(18);
+        Check(!PvrTexture.Is(stream, 16) && stream.Position == 4, "Truncated PVR probe");
+        try
+        {
+            _ = new PvrTexture(stream, 16);
+            throw new InvalidOperationException("Truncated PVR texture accepted");
+        }
+        catch (EndOfStreamException) { }
+        Console.WriteLine("PASS NET10-06 split and truncated PVR reads and probe position");
     }
 
     private static void CheckBlockReads()

@@ -384,10 +384,16 @@ namespace VrSharp.Pvr
             }
 
             byte[] buffer = new byte[amountToRead];
-            source.Read(buffer, 0, amountToRead);
-            source.Position -= amountToRead;
-
-            return Is(buffer, 0, length);
+            long start = source.Position;
+            try
+            {
+                int read = source.ReadAtLeast(buffer, amountToRead, throwOnEndOfStream: false);
+                return read == amountToRead && Is(buffer, 0, length);
+            }
+            finally
+            {
+                source.Position = start;
+            }
         }
 
         /// <summary>

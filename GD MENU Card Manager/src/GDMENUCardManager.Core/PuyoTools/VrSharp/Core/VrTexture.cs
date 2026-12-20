@@ -166,7 +166,7 @@ namespace VrSharp
         public VrTexture(Stream source, int length)
         {
             encodedData = new byte[length];
-            source.Read(encodedData, 0, length);
+            source.ReadExactly(encodedData);
 
             if (encodedData != null)
             {
