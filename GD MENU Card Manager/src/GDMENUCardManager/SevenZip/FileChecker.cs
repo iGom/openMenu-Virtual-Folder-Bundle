@@ -13,21 +13,30 @@
         private const int SIGNATURE_SIZE = 16;
         private const int SFX_SCAN_LENGTH = 256 * 1024;
 
+        private static void ReadFully(Stream stream, byte[] buffer)
+        {
+#if NET7_0_OR_GREATER
+            stream.ReadExactly(buffer);
+#else
+            // The standalone SevenZipSharp project also targets older runtimes.
+            int offset = 0;
+            while (offset < buffer.Length)
+            {
+                int count = stream.Read(buffer, offset, buffer.Length - offset);
+                if (count == 0)
+                    throw new EndOfStreamException();
+                offset += count;
+            }
+#endif
+        }
+
         private static bool SpecialDetect(Stream stream, int offset, InArchiveFormat expectedFormat)
         {
             if (stream.Length > offset + SIGNATURE_SIZE)
             {
                 var signature = new byte[SIGNATURE_SIZE];
-                var bytesRequired = SIGNATURE_SIZE;
-                var index = 0;
                 stream.Seek(offset, SeekOrigin.Begin);
-
-                while (bytesRequired > 0)
-                {
-                    var bytesRead = stream.Read(signature, index, bytesRequired);
-                    bytesRequired -= bytesRead;
-                    index += bytesRead;
-                }
+                ReadFully(stream, signature);
 
                 var actualSignature = BitConverter.ToString(signature);
 
@@ -72,16 +81,8 @@
             #region Get file signature
 
             var signature = new byte[SIGNATURE_SIZE];
-            var bytesRequired = SIGNATURE_SIZE;
-            var index = 0;
             stream.Seek(0, SeekOrigin.Begin);
-
-            while (bytesRequired > 0)
-            {
-                var bytesRead = stream.Read(signature, index, bytesRequired);
-                bytesRequired -= bytesRead;
-                index += bytesRead;
-            }
+            ReadFully(stream, signature);
 
             var actualSignature = BitConverter.ToString(signature);
 
@@ -153,7 +154,7 @@
             {
                 stream.Seek(-1024, SeekOrigin.End);
                 var buf = new byte[1024];
-                stream.Read(buf, 0, 1024);
+                ReadFully(stream, buf);
                 var isTar = true;
 
                 for (var i = 0; i < 1024; i++)
@@ -179,16 +180,8 @@
 
                 var scanLength = Math.Min(stream.Length, SFX_SCAN_LENGTH);
                 signature = new byte[scanLength];
-                bytesRequired = (int)scanLength;
-                index = 0;
                 stream.Seek(0, SeekOrigin.Begin);
-
-                while (bytesRequired > 0)
-                {
-                    var bytesRead = stream.Read(signature, index, bytesRequired);
-                    bytesRequired -= bytesRead;
-                    index += bytesRead;
-                }
+                ReadFully(stream, signature);
 
                 actualSignature = BitConverter.ToString(signature);
 

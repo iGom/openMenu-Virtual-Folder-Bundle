@@ -1,6 +1,7 @@
 #if WINDOWS
 using System;
 using System.IO;
+using System.Reflection;
 using Aaru.DiscImages;
 using Aaru.Filters;
 using DiscUtils;
@@ -17,6 +18,30 @@ internal static partial class ViewSortChecks
             base.Read(buffer, offset, Math.Min(count, 3));
 
         public override int Read(Span<byte> buffer) => base.Read(buffer[..Math.Min(buffer.Length, 3)]);
+    }
+
+    private static void CheckArchiveReads()
+    {
+        var type = typeof(SevenZip.Formats).Assembly.GetType("SevenZip.FileChecker", throwOnError: true);
+        var signature = type.GetMethod("CheckSignature", new[]
+        {
+            typeof(Stream), typeof(int).MakeByRefType(), typeof(bool).MakeByRefType()
+        });
+        var data = new byte[1536];
+        data[0] = 0x7e;
+        using var stream = new ShortReadStream(data);
+        var args = new object[] { stream, 0, false };
+        Check((SevenZip.InArchiveFormat)signature.Invoke(null, args) == SevenZip.InArchiveFormat.Tar,
+            "TAR trailer missed on a short read");
+
+        data[^1] = 1;
+        try
+        {
+            signature.Invoke(null, args);
+            throw new InvalidOperationException("Partially read trailer misidentified as TAR");
+        }
+        catch (TargetInvocationException error) when (error.InnerException is ArgumentException) { }
+        Console.WriteLine("PASS NET10-07 archive detection checks both complete TAR trailer blocks");
     }
 
     private static void CheckTextureReads()
