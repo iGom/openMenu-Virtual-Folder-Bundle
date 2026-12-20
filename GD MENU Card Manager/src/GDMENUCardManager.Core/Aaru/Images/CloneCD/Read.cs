@@ -552,12 +552,12 @@ namespace Aaru.DiscImages
 
                             long pos = (long)tmpTrack.TrackFileOffset + (s * 2352);
 
-                            if (pos >= _dataStream.Length + 2352 ||
+                            if (pos > _dataStream.Length - sectTest.Length ||
                                s >= (int)(tmpTrack.TrackEndSector - tmpTrack.TrackStartSector))
                                 break;
 
                             _dataStream.Seek(pos, SeekOrigin.Begin);
-                            _dataStream.Read(sectTest, 0, 2352);
+                            _dataStream.ReadExactly(sectTest);
                             Array.Copy(sectTest, 0, syncTest, 0, 12);
 
                             if (!Sector.SyncMark.SequenceEqual(syncTest))
@@ -952,7 +952,7 @@ namespace Aaru.DiscImages
             {
                 var mode2Ms = new MemoryStream((int)(sectorSize * length));
 
-                _dataStream.Read(buffer, 0, buffer.Length);
+                _dataStream.ReadExactly(buffer);
 
                 for (int i = 0; i < length; i++)
                 {
@@ -966,13 +966,13 @@ namespace Aaru.DiscImages
             }
             else if (sectorOffset == 0 &&
                     sectorSkip == 0)
-                _dataStream.Read(buffer, 0, buffer.Length);
+                _dataStream.ReadExactly(buffer);
             else
                 for (int i = 0; i < length; i++)
                 {
                     byte[] sector = new byte[sectorSize];
                     _dataStream.Seek(sectorOffset, SeekOrigin.Current);
-                    _dataStream.Read(sector, 0, sector.Length);
+                    _dataStream.ReadExactly(sector);
                     _dataStream.Seek(sectorSkip, SeekOrigin.Current);
                     Array.Copy(sector, 0, buffer, i * sectorSize, sectorSize);
                 }
@@ -1026,7 +1026,7 @@ namespace Aaru.DiscImages
                 case SectorTagType.CdSectorSubchannel:
                     buffer = new byte[96 * length];
                     _subStream.Seek((long)(aaruTrack.TrackSubchannelOffset + (sectorAddress * 96)), SeekOrigin.Begin);
-                    _subStream.Read(buffer, 0, buffer.Length);
+                    _subStream.ReadExactly(buffer);
 
                     return Subchannel.Interleave(buffer);
                 default: throw new ArgumentException("Unsupported tag requested", nameof(tag));
@@ -1241,13 +1241,13 @@ namespace Aaru.DiscImages
 
             if (sectorOffset == 0 &&
                sectorSkip == 0)
-                _dataStream.Read(buffer, 0, buffer.Length);
+                _dataStream.ReadExactly(buffer);
             else
                 for (int i = 0; i < length; i++)
                 {
                     byte[] sector = new byte[sectorSize];
                     _dataStream.Seek(sectorOffset, SeekOrigin.Current);
-                    _dataStream.Read(sector, 0, sector.Length);
+                    _dataStream.ReadExactly(sector);
                     _dataStream.Seek(sectorSkip, SeekOrigin.Current);
                     Array.Copy(sector, 0, buffer, i * sectorSize, sectorSize);
                 }
@@ -1297,7 +1297,7 @@ namespace Aaru.DiscImages
             byte[] buffer = new byte[2352 * length];
 
             _dataStream.Seek((long)(aaruTrack.TrackFileOffset + (sectorAddress * 2352)), SeekOrigin.Begin);
-            _dataStream.Read(buffer, 0, buffer.Length);
+            _dataStream.ReadExactly(buffer);
 
             return buffer;
         }

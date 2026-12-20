@@ -59,7 +59,7 @@ namespace Aaru.DiscImages
 
             _isDvd = false;
             byte[] hdr = new byte[88];
-            stream.Read(hdr, 0, 88);
+            stream.ReadExactly(hdr);
             _header = Marshal.ByteArrayToStructureLittleEndian<Header>(hdr);
 
             AaruConsole.DebugWriteLine("Alcohol 120% plugin", "header.signature = {0}",
@@ -106,7 +106,7 @@ namespace Aaru.DiscImages
             for (int i = 0; i < _header.sessions; i++)
             {
                 byte[] sesHdr = new byte[24];
-                stream.Read(sesHdr, 0, 24);
+                stream.ReadExactly(sesHdr);
                 Session session = Marshal.SpanToStructureLittleEndian<Session>(sesHdr);
 
                 AaruConsole.DebugWriteLine("Alcohol 120% plugin", "session[{1}].sessionStart = {0}",
@@ -151,7 +151,7 @@ namespace Aaru.DiscImages
                 for (int i = 0; i < session.allBlocks; i++)
                 {
                     byte[] trkHdr = new byte[80];
-                    stream.Read(trkHdr, 0, 80);
+                    stream.ReadExactly(trkHdr);
                     Track track = Marshal.ByteArrayToStructureLittleEndian<Track>(trkHdr);
 
                     if (track.mode == TrackMode.Mode2F1Alt ||
@@ -253,7 +253,7 @@ namespace Aaru.DiscImages
                 {
                     byte[] extHdr = new byte[8];
                     stream.Seek(track.extraOffset, SeekOrigin.Begin);
-                    stream.Read(extHdr, 0, 8);
+                    stream.ReadExactly(extHdr);
                     TrackExtra extra = Marshal.SpanToStructureLittleEndian<TrackExtra>(extHdr);
 
                     AaruConsole.DebugWriteLine("Alcohol 120% plugin", "track[{1}].extra.pregap = {0}", extra.pregap,
@@ -278,7 +278,7 @@ namespace Aaru.DiscImages
             {
                 byte[] footer = new byte[16];
                 stream.Seek(footerOff, SeekOrigin.Begin);
-                stream.Read(footer, 0, 16);
+                stream.ReadExactly(footer);
                 _alcFooter = Marshal.SpanToStructureLittleEndian<Footer>(footer);
 
                 AaruConsole.DebugWriteLine("Alcohol 120% plugin", "footer.filenameOffset = {0}",
@@ -298,7 +298,7 @@ namespace Aaru.DiscImages
                 byte[] filename = _header.dpmOffset == 0 ? new byte[stream.Length - stream.Position]
                                       : new byte[_header.dpmOffset - stream.Position];
 
-                stream.Read(filename, 0, filename.Length);
+                stream.ReadExactly(filename);
 
                 alcFile = _alcFooter.widechar == 1 ? Encoding.Unicode.GetString(filename)
                               : Encoding.Default.GetString(filename);

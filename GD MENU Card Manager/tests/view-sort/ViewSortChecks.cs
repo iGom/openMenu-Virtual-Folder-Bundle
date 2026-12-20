@@ -265,6 +265,7 @@ internal static partial class ViewSortChecks
         CheckApplyOrder();
         CheckAppearance();
         CheckDatabaseRetry();
+        CheckDescriptorReads();
 #endif
     }
 }

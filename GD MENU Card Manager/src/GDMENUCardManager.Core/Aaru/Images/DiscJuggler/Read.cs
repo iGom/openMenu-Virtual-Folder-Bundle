@@ -53,17 +53,20 @@ namespace Aaru.DiscImages
         {
             _imageStream = imageFilter.GetDataForkStream();
 
+            if (_imageStream.Length < 4)
+                return false;
             _imageStream.Seek(-4, SeekOrigin.End);
             byte[] dscLenB = new byte[4];
-            _imageStream.Read(dscLenB, 0, 4);
+            _imageStream.ReadExactly(dscLenB);
             int dscLen = BitConverter.ToInt32(dscLenB, 0);
 
-            if (dscLen >= _imageStream.Length)
+            // One session count byte followed by at least one 15-byte session header.
+            if (dscLen < 16 || dscLen >= _imageStream.Length)
                 return false;
 
             byte[] descriptor = new byte[dscLen];
             _imageStream.Seek(-dscLen, SeekOrigin.End);
-            _imageStream.Read(descriptor, 0, dscLen);
+            _imageStream.ReadExactly(descriptor);
 
             // Sessions
             if (descriptor[0] > 99 ||
@@ -90,8 +93,10 @@ namespace Aaru.DiscImages
             {
                 AaruConsole.DebugWriteLine("DiscJuggler plugin", "s = {0}", s);
 
+                if (position > descriptor.Length - 15)
+                    return false;
                 // Some writers use an all-zero record to terminate the session table.
-                if (s == maxS && position <= descriptor.Length - 15 &&
+                if (s == maxS &&
                     descriptor.Skip(position).Take(15).All(value => value == 0))
                 {
                     position += 15;
@@ -899,7 +904,7 @@ namespace Aaru.DiscImages
             {
                 var mode2Ms = new MemoryStream((int)((sectorSize + sectorSkip) * length));
 
-                _imageStream.Read(buffer, 0, buffer.Length);
+                _imageStream.ReadExactly(buffer);
 
                 for (int i = 0; i < length; i++)
                 {
@@ -913,13 +918,13 @@ namespace Aaru.DiscImages
             }
             else if (sectorOffset == 0 &&
                     sectorSkip == 0)
-                _imageStream.Read(buffer, 0, buffer.Length);
+                _imageStream.ReadExactly(buffer);
             else
                 for (int i = 0; i < length; i++)
                 {
                     byte[] sector = new byte[sectorSize];
                     _imageStream.Seek(sectorOffset, SeekOrigin.Current);
-                    _imageStream.Read(sector, 0, sector.Length);
+                    _imageStream.ReadExactly(sector);
                     _imageStream.Seek(sectorSkip, SeekOrigin.Current);
                     Array.Copy(sector, 0, buffer, i * sectorSize, sectorSize);
                 }
@@ -1173,13 +1178,13 @@ namespace Aaru.DiscImages
 
             if (sectorOffset == 0 &&
                sectorSkip == 0)
-                _imageStream.Read(buffer, 0, buffer.Length);
+                _imageStream.ReadExactly(buffer);
             else
                 for (int i = 0; i < length; i++)
                 {
                     byte[] sector = new byte[sectorSize];
                     _imageStream.Seek(sectorOffset, SeekOrigin.Current);
-                    _imageStream.Read(sector, 0, sector.Length);
+                    _imageStream.ReadExactly(sector);
                     _imageStream.Seek(sectorSkip, SeekOrigin.Current);
                     Array.Copy(sector, 0, buffer, i * sectorSize, sectorSize);
                 }
@@ -1257,12 +1262,12 @@ namespace Aaru.DiscImages
                      SeekOrigin.Begin);
 
             if (sectorSkip == 0)
-                _imageStream.Read(buffer, 0, buffer.Length);
+                _imageStream.ReadExactly(buffer);
             else
                 for (int i = 0; i < length; i++)
                 {
                     byte[] sector = new byte[sectorSize];
-                    _imageStream.Read(sector, 0, sector.Length);
+                    _imageStream.ReadExactly(sector);
                     _imageStream.Seek(sectorSkip, SeekOrigin.Current);
                     Array.Copy(sector, 0, buffer, i * sectorSize, sectorSize);
                 }

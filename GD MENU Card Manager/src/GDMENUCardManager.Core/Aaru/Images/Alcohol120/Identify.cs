@@ -48,7 +48,7 @@ namespace Aaru.DiscImages
                 return false;
 
             byte[] hdr = new byte[88];
-            stream.Read(hdr, 0, 88);
+            stream.ReadExactly(hdr);
             Header header = Marshal.ByteArrayToStructureLittleEndian<Header>(hdr);
 
             return header.signature.SequenceEqual(_alcoholSignature) && header.version[0] <= _maximumSupportedVersion;

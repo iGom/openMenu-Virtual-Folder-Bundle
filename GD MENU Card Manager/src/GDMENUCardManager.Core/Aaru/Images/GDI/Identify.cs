@@ -45,19 +45,18 @@ namespace Aaru.DiscImages
         {
             try
             {
-                imageFilter.GetDataForkStream().Seek(0, SeekOrigin.Begin);
+                var stream = imageFilter.GetDataForkStream();
+                stream.Seek(0, SeekOrigin.Begin);
                 byte[] testArray = new byte[512];
-                imageFilter.GetDataForkStream().Read(testArray, 0, 512);
-                imageFilter.GetDataForkStream().Seek(0, SeekOrigin.Begin);
+                // A complete text descriptor can be shorter than the probe.
+                int bytesRead = stream.ReadAtLeast(testArray, testArray.Length, throwOnEndOfStream: false);
+                stream.Seek(0, SeekOrigin.Begin);
 
                 // Check for unexpected control characters that shouldn't be present in a text file and can crash this plugin
                 bool twoConsecutiveNulls = false;
 
-                for (int i = 0; i < 512; i++)
+                for (int i = 0; i < bytesRead; i++)
                 {
-                    if (i >= imageFilter.GetDataForkStream().Length)
-                        break;
-
                     if (testArray[i] == 0)
                     {
                         if (twoConsecutiveNulls)
@@ -75,7 +74,7 @@ namespace Aaru.DiscImages
                         return false;
                 }
 
-                _gdiStream = new StreamReader(imageFilter.GetDataForkStream());
+                _gdiStream = new StreamReader(stream);
                 int lineNumber = 0;
                 int tracksFound = 0;
                 int tracks = 0;

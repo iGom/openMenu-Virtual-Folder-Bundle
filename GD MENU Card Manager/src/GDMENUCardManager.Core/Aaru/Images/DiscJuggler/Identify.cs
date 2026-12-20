@@ -43,23 +43,25 @@ namespace Aaru.DiscImages
         {
             _imageStream = imageFilter.GetDataForkStream();
 
+            if (_imageStream.Length < 4)
+                return false;
             _imageStream.Seek(-4, SeekOrigin.End);
             byte[] dscLenB = new byte[4];
-            _imageStream.Read(dscLenB, 0, 4);
+            _imageStream.ReadExactly(dscLenB);
             int dscLen = BitConverter.ToInt32(dscLenB, 0);
 
             AaruConsole.DebugWriteLine("DiscJuggler plugin", "dscLen = {0}", dscLen);
 
-            if (dscLen >= _imageStream.Length)
+            // One session count byte followed by at least one 15-byte session header.
+            if (dscLen < 16 || dscLen >= _imageStream.Length)
                 return false;
 
             byte[] descriptor = new byte[dscLen];
             _imageStream.Seek(-dscLen, SeekOrigin.End);
-            _imageStream.Read(descriptor, 0, dscLen);
+            _imageStream.ReadExactly(descriptor);
 
             // Sessions
-            if (descriptor.Length < 1 ||
-               descriptor[0] > 99 ||
+            if (descriptor[0] > 99 ||
                descriptor[0] == 0)
                 return false;
 
