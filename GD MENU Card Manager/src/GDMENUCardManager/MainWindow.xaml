@@ -162,6 +162,21 @@
                     <TextBlock VerticalAlignment="Center">
                         Games List [<Run Text="{Binding TotalFilesLength, Mode=OneWay}"/>]<Run x:Name="ViewSortHint" Text="  •  Click a header to sort the view."/>
                     </TextBlock>
+                    <TextBlock Margin="8,0,0,0" VerticalAlignment="Center"
+                               Visibility="{Binding IsFilterActive, Converter={StaticResource BoolToVisibleOrCollapsed}}"
+                               ToolTip="Rows matching the active filters, including collapsed groups">
+                        <Run x:Name="FilteredRowCount" Text="{Binding Items.Count, ElementName=dg1, Mode=OneWay}"/> of <Run Text="{Binding Manager.ItemList.Count, Mode=OneWay}"/> rows
+                    </TextBlock>
+                    <Button Margin="8,0,0,0" Padding="6,0" Click="ClearTextFilter_Click"
+                            Visibility="{Binding HasTextFilter, Converter={StaticResource BoolToVisibleOrCollapsed}}"
+                            AutomationProperties.Name="Clear text filter only"
+                            ToolTip="{Binding AppliedTextFilter, Mode=OneWay}" ToolTipService.ShowDuration="15000">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="Filter “"/>
+                            <TextBlock Text="{Binding AppliedTextFilter}" MaxWidth="110" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock Text="”  ×"/>
+                        </StackPanel>
+                    </Button>
                     <Button Margin="8,0,0,0" Padding="6,0" Click="ClearViewSort_Click"
                             Visibility="{Binding HasViewSort, Converter={StaticResource BoolToVisibleOrCollapsed}}"
                             ToolTip="Clear header sorting and keep the current filters and groups">Clear sort</Button>
@@ -180,14 +195,14 @@
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
                         <Label VerticalAlignment="Center">Search/Filter</Label>
-                        <TextBox Grid.Column="1" x:Name="tbFilter" Width="200" Margin="10 0 0 0" MaxLength="256" VerticalContentAlignment="Center" Text="{Binding Filter, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" KeyDown="FilterTextBox_KeyDown" />
-                        <Button Grid.Column="2" Width="30" ToolTip="Search by title or serial (navigate to next match)" Click="ButtonSearch_Click">
+                        <TextBox Grid.Column="1" x:Name="tbFilter" AutomationProperties.Name="Search or filter by title or serial" Width="200" Margin="10 0 0 0" MaxLength="256" VerticalContentAlignment="Center" Text="{Binding Filter, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" KeyDown="FilterTextBox_KeyDown" />
+                        <Button Grid.Column="2" Width="30" ToolTip="Search by title or serial (navigate to next match)" AutomationProperties.Name="Find next match" Click="ButtonSearch_Click">
                             <ContentControl Content="{StaticResource ViewMagnify}" />
                         </Button>
-                        <Button Grid.Column="3" Width="30" ToolTip="Filter by title or serial" Click="ButtonFilter_Click">
+                        <Button Grid.Column="3" Width="30" ToolTip="Filter by title or serial" AutomationProperties.Name="Filter by title or serial" Click="ButtonFilter_Click">
                             <ContentControl Content="{StaticResource ViewFilter}" />
                         </Button>
-                        <Button Grid.Column="4" Width="30" ToolTip="Clear text and folder filters" Click="ButtonFilterReset_Click"
+                        <Button Grid.Column="4" Width="30" ToolTip="Clear text and folder filters" AutomationProperties.Name="Clear text and folder filters" Click="ButtonFilterReset_Click"
                                 IsEnabled="{Binding IsFilterActive, Mode=OneWay}">
                             <ContentControl Content="{StaticResource ViewRefresh}" />
                         </Button>
@@ -226,7 +241,7 @@
                                 Click="ChooseFolders_Click"/>
                         <Button Padding="7,3" Margin="3,0,0,0" Content="×" ToolTip="Clear folder filter only"
                                 Visibility="{Binding HasFolderFilter, Converter={StaticResource BoolToVisibleOrCollapsed}}"
-                                Click="ClearFolders_Click"/>
+                                AutomationProperties.Name="Clear folder filter only" Click="ClearFolders_Click"/>
                         <CheckBox VerticalAlignment="Center" Padding="3,0,0,0" Margin="14,0,8,0"
                                   Content="Group by Folder" IsChecked="{Binding GroupByFolder, Mode=TwoWay}"
                                   ToolTip="Group games by primary path. Manual moves are unavailable while grouped."/>

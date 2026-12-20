@@ -14,6 +14,8 @@ namespace GDMENUCardManager
         private bool _includeAlternatives;
         private string _appliedText;
 
+        public string AppliedTextFilter => _appliedText;
+        public bool HasTextFilter => _appliedText != null;
         public bool HasFolderFilter => _filteredFolders != null;
         public string FolderFilterCaption => !HasFolderFilter ? "Folder Filter…" :
             $"Folder Filter ({_filteredFolders.Count})…";
@@ -66,6 +68,17 @@ namespace GDMENUCardManager
         }
 
         private void ClearFolders_Click(object sender, RoutedEventArgs e) => SetFolderFilter(null, false);
+
+        private void ClearTextFilter_Click(object sender, RoutedEventArgs e)
+        {
+            if (!HasTextFilter || !CommitGridEdit())
+                return;
+            // The search box can already contain a different, unapplied query.
+            if (Filter?.Trim() == _appliedText)
+                Filter = null;
+            _appliedText = null;
+            RefreshFilters();
+        }
 
         private void ApplyFilterToGrid(string filterText)
         {
@@ -122,6 +135,8 @@ namespace GDMENUCardManager
                 view.IsLiveFiltering = active;
             }
             IsFilterActive = active;
+            RaisePropertyChanged(nameof(AppliedTextFilter));
+            RaisePropertyChanged(nameof(HasTextFilter));
             RaisePropertyChanged(nameof(HasFolderFilter));
             RaisePropertyChanged(nameof(FolderFilterCaption));
             RaisePropertyChanged(nameof(FolderFilterHint));

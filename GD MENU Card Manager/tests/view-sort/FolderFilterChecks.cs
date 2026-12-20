@@ -2,6 +2,7 @@
 using System;
 using System.Linq;
 using System.Windows.Controls;
+using System.Windows.Documents;
 using GDMENUCardManager;
 using GDMENUCardManager.Core;
 
@@ -40,6 +41,16 @@ internal static partial class ViewSortChecks
         Check(!window.CanReorder && window.HasFolderFilter, "Moves enabled under folder filter");
         Command("ApplyFilterToGrid", "AB");
         Expect(3, 2);
+        var count = (Run)window.FindName("FilteredRowCount");
+        window.Filter = "Delta";
+        Pump();
+        Check(count.Text == "2" && window.AppliedTextFilter == "AB", "Lost the active filter while searching");
+        Command("ClearTextFilter_Click", null, null);
+        Expect(3, 4, 2);
+        Check(count.Text == "3" && window.Filter == "Delta" && source[3].IsMatch && !window.HasTextFilter &&
+            window.HasFolderFilter && window.IsFilterActive, "Text reset lost query or folder filter");
+        Command("ApplyFilterToGrid", "AB");
+        Console.WriteLine("PASS S09-04 applied text, filtered row count and independent text reset during search");
         source[2].AlternativeFolders = new() { "Other" };
         Expect(2);
         source[2].AlternativeFolders = new() { "Arcade", "Favorites" };
