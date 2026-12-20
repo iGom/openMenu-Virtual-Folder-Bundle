@@ -59,6 +59,9 @@
         /// </summary>
         /// <param name="info">All data needed for serialization or deserialization</param>
         /// <param name="context">Serialized stream descriptor</param>
+#if NET8_0_OR_GREATER
+        [Obsolete(DiagnosticId = "SYSLIB0051")]
+#endif
         protected SevenZipException(
             SerializationInfo info, StreamingContext context)
             : base(info, context) { }

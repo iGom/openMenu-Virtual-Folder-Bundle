@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Linq;
-using System.Net;
 using System.Net.Http;
 using System.Security.Policy;
 using System.Text.Json;
@@ -39,7 +38,6 @@ namespace GDMENUCardManager
                     _Client = new HttpClient();
                     _Client.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github.v3+json");
                     _Client.DefaultRequestHeaders.UserAgent.ParseAdd(@"Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:84.0) Gecko/20100101 Firefox/84.0");
-                    ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls | SecurityProtocolType.Tls11 | SecurityProtocolType.Tls12;
                 }
                 return _Client;
             }
