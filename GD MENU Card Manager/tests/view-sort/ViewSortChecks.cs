@@ -95,6 +95,14 @@ internal static partial class ViewSortChecks
     public static void Main()
     {
 #if WINDOWS
+        Check(Environment.Version.Major == 10 && Environment.Is64BitProcess, "Expected the x64 .NET 10 runtime");
+        foreach (var type in new[] { typeof(ViewSortChecks), typeof(MainWindow), typeof(Manager) })
+        {
+            var target = type.Assembly.GetCustomAttribute<System.Runtime.Versioning.TargetFrameworkAttribute>();
+            Check(target?.FrameworkName == ".NETCoreApp,Version=v10.0", "Unexpected target for " + type.FullName);
+        }
+        Console.WriteLine($"PASS NET10-02 WPF, Core and test assemblies on x64 .NET {Environment.Version}");
+
         // Supply the one application icon without launching App.StartupUri.
         var application = new Application();
         application.Resources["dreamcastLogoDrawingImage"] = new System.Windows.Media.DrawingImage();
