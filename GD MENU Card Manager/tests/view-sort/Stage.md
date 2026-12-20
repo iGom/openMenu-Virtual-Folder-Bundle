@@ -84,3 +84,5 @@ S09-06 holds a real exclusive lock on a temporary DISCDB.JSON and releases it in
 S09-03 checks the version, Windows x64 binaries, required files and published menu data against the Git LFS digests. The workflow pins the SHA-256 of the matching upstream archive and extracts only redump2cdi.exe. It uploads a single WPF package with the version, stage and commit in its name.
 
 NET10-01 reads a fixed Stage 09 view.json sample and verifies that changing intensity preserves the sort keys, theme and all color assignments. NET10-02 verifies the running process and the target frameworks of WPF, Core and the test assembly. NET10-03 checks the published runtimeconfig.json for the .NET 10 Windows Desktop framework.
+
+NET10-04 through NET10-07 limit stream reads to three bytes at a time. They cover short text descriptors, MDS and CDI headers, incomplete input, unaligned block updates, PVR probes and TAR detection. The Windows job also compiles the shared Core .NET 8 target for compatibility, without packaging another application.

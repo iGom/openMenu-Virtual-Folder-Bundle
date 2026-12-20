@@ -49,6 +49,8 @@ jobs:
             Copy-Item src/GDMENUCardManager.Core/tools -Destination "$out/tools" -Recurse -Force
           }
           dotnet "$out/ViewSortChecks.dll"
+      - name: Compile the shared Core compatibility target
+        run: dotnet build src/GDMENUCardManager.Core/GDMENUCardManager.Core.csproj -c Release -f net8.0
       - name: Include menu resources and the matching upstream CUE converter
         shell: pwsh
         run: |
