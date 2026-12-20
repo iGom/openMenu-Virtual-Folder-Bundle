@@ -1,6 +1,6 @@
 # GD MENU Card Manager · View Sorting & Colors
 
-This Windows x64 WPF build of [the openMenu Virtual Folder Bundle](https://github.com/DerekPascarella/openMenu-Virtual-Folder-Bundle) requires the x64 .NET 6 Desktop Runtime. Keep the `tools` directory beside `GDMENUCardManager.exe`.
+This Windows x64 WPF build of [the openMenu Virtual Folder Bundle](https://github.com/DerekPascarella/openMenu-Virtual-Folder-Bundle) requires the x64 .NET 10 Desktop Runtime. Keep the `tools` directory beside `GDMENUCardManager.exe`.
 
 ## Preview a different order
 

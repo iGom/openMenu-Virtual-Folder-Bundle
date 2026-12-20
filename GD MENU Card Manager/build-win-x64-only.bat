@@ -46,7 +46,7 @@ echo Building WPF project for Windows (framework-dependent)...
 echo.
 
 REM Build the WPF project (framework-dependent, not self-contained)
-dotnet publish src\GDMENUCardManager\GDMENUCardManager.csproj -c Release -o "%OUTPUT_DIR%"
+dotnet publish src\GDMENUCardManager\GDMENUCardManager.csproj -c Release -r win-x64 --self-contained false -o "%OUTPUT_DIR%"
 
 if %ERRORLEVEL% neq 0 (
     echo ERROR: Build failed
@@ -94,7 +94,7 @@ echo ================================================
 echo.
 echo Output directory: %OUTPUT_DIR%
 echo.
-echo IMPORTANT: This build requires .NET 6 Desktop Runtime to be installed.
+echo IMPORTANT: This build requires .NET 10 Desktop Runtime (x64).
 echo.
 echo You can now run the application:
 echo %OUTPUT_DIR%\GDMENUCardManager.exe

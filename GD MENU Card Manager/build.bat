@@ -36,7 +36,7 @@ echo ================================================
 echo Building WPF for Windows x64...
 echo ================================================
 set OUTPUT_DIR=_releases\GDMENUCardManager.%VERSION%-win-x64
-dotnet publish src\GDMENUCardManager\GDMENUCardManager.csproj -c Release -o "%OUTPUT_DIR%"
+dotnet publish src\GDMENUCardManager\GDMENUCardManager.csproj -c Release -r win-x64 --self-contained false -o "%OUTPUT_DIR%"
 if %ERRORLEVEL% neq 0 goto :error
 xcopy /E /I /Y src\GDMENUCardManager.Core\tools "%OUTPUT_DIR%\tools\"
 REM Never ship user-generated menu options files.
@@ -49,7 +49,6 @@ if %ERRORLEVEL% neq 0 echo Warning: Failed to create zip file for win-x64
 echo Build completed for win-x64
 
 REM Build for Windows x86 (WPF - framework-dependent)
-REM x86 needs an explicit runtime.
 echo.
 echo ================================================
 echo Building WPF for Windows x86...
@@ -147,7 +146,7 @@ echo.
 echo Release files are in the _releases directory:
 dir /B _releases\*.zip _releases\*.tar.gz 2>nul
 echo.
-echo NOTE: Windows builds require .NET 6 Desktop Runtime to be installed.
+echo NOTE: Windows builds require .NET 10 Desktop Runtime matching the build architecture.
 echo       Linux/macOS builds are self-contained and do not require runtime installation.
 echo.
 goto :end
