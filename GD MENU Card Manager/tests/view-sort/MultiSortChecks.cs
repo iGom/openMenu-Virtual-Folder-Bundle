@@ -3,6 +3,7 @@ using System;
 using System.ComponentModel;
 using System.IO;
 using System.Linq;
+using System.Text.Json;
 using GDMENUCardManager;
 using GDMENUCardManager.Core;
 
@@ -21,6 +22,51 @@ internal static partial class ViewSortChecks
             Check(MainWindow.GetSortPriority(column) == (ranked ? position + 1 : 0) &&
                 (column.HeaderTemplate != null) == ranked, "Priority on " + column.Header);
         }
+    }
+
+    // A fixed input catches changes that a write/read round trip on the same runtime misses.
+    private static void CheckStage09Preferences(string path)
+    {
+        const string settings = """
+            {
+              "Sort": [
+                { "Member": "Folder", "Direction": "Ascending" },
+                { "Member": "Name", "Direction": "Descending" }
+              ],
+              "AutomaticFolderColors": true,
+              "ManualColorsOnly": true,
+              "Theme": "Dark",
+              "ColorIntensity": 65,
+              "ColorScope": "Folder cell",
+              "ColorPalette": "Cool",
+              "PaletteSeed": 3123456789,
+              "FolderColors": { "Arcade": 1122867 },
+              "ItemColors": [{
+                "Location": "0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF",
+                "Stamp": "FEDCBA9876543210FEDCBA9876543210FEDCBA9876543210FEDCBA9876543210",
+                "Label": "Alpha",
+                "Rgb": 4478310
+              }]
+            }
+            """;
+        File.WriteAllText(path, settings);
+        Command("LoadViewPreferences", path);
+        Indicators(nameof(GdItem.Folder), nameof(GdItem.Name));
+        Expect(1, 10, 2, 20, 100, 0);
+        Check(File.ReadAllText(path) == settings && window.Theme == "Dark" && window.ColorMode == 1 &&
+            window.ColorIntensity == 65 && window.ColorScope == "Folder cell" && window.ColorPalette == "Cool",
+            "Stage 09 settings changed on load");
+
+        window.ColorIntensity = 70;
+        using var old = JsonDocument.Parse(settings);
+        using var saved = JsonDocument.Parse(File.ReadAllText(path));
+        foreach (var property in old.RootElement.EnumerateObject())
+        {
+            var actual = saved.RootElement.GetProperty(property.Name);
+            Check(property.Name == "ColorIntensity" ? actual.GetInt32() == 70 :
+                JsonElement.DeepEquals(property.Value, actual), "Changed legacy setting " + property.Name);
+        }
+        Console.WriteLine("PASS NET10-01 Stage 09 view.json, sort priority, theme and color overrides after editing");
     }
 
     private static void CheckMultiSort()
@@ -96,6 +142,7 @@ internal static partial class ViewSortChecks
             Command("LoadViewPreferences", path);
             Indicators();
             Check(window.CanReorder, "Cleared keys not persisted");
+            CheckStage09Preferences(path);
             File.WriteAllText(path, @"{""Sort"":[{""Member"":""Bogus""},{""Member"":""Name""},{""Member"":""Name""},null]}");
             Command("LoadViewPreferences", path);
             Indicators(title);
