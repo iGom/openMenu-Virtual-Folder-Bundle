@@ -1,4 +1,4 @@
-# Stage 09 — WPF win-x64 release on v1.7.3-ateam
+# Stage 09 — WPF win-x64 on .NET 10 (v1.7.3-ateam)
 
 The Windows workflow publishes one WPF x64 build when a completed stage updates this file. Intermediate commits leave the workflow idle.
 
@@ -75,10 +75,12 @@ The appearance checks exercise theme switching, the WPF grid selection corner, r
 
 ## WPF release checks
 
-Stage 09 incorporates main at 46f576b. The branch builds with the SDK selected by global.json and keeps the x64 .NET 6 Desktop Runtime target. The WPF title and About box identify the View Sorting & Colors build. The update dialogs explain that installing upstream may replace these features.
+Stage 09 incorporates main at 46f576b. WPF now uses the x64 .NET 10 Desktop Runtime and the SDK selected by global.json. Core builds for .NET 10 and retains its .NET 8 target for Avalonia. Windows tests default to WPF. The CardClient property still allows explicit selection. The WPF title and About box identify the View Sorting & Colors build. The update dialogs explain that installing upstream may replace these features.
 
 S09-01 and S09-02 extend the four save scenarios with the 1.7.3 progress window, first-menu item count, alternative folder metadata, cancellation and invalidation of pre-menu history. S09-04 and S09-05 cover the filtered count and the controls for clearing filters, applying a view and saving.
 
 S09-06 holds a real exclusive lock on a temporary DISCDB.JSON and releases it in the WPF retry callback. It checks a fresh read of the database, restored game color and sorting, cleared filters and grouping, and unchanged database contents. S09-07 constructs the About and update dialogs without contacting the updater.
 
 S09-03 checks the version, Windows x64 binaries, required files and published menu data against the Git LFS digests. The workflow pins the SHA-256 of the matching upstream archive and extracts only redump2cdi.exe. It uploads a single WPF package with the version, stage and commit in its name.
+
+NET10-01 reads a fixed Stage 09 view.json sample and verifies that changing intensity preserves the sort keys, theme and all color assignments. NET10-02 verifies the running process and the target frameworks of WPF, Core and the test assembly. NET10-03 checks the published runtimeconfig.json for the .NET 10 Windows Desktop framework.
