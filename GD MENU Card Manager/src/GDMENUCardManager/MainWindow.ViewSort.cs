@@ -108,9 +108,7 @@ namespace GDMENUCardManager
                 column.HeaderTemplate = ranked ? (DataTemplate)FindResource("RankedSortHeader") : null;
             }
 
-            ViewSortHint.Text = HasViewSort
-                ? "  •  Display only. Shift+click to add or cycle a sort key."
-                : "  •  Click a header to sort the view.";
+            UpdateOrderHint();
             RaisePropertyChanged(nameof(HasViewSort));
             NotifyOrderCommands();
         }

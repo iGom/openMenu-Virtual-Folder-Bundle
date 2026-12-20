@@ -40,6 +40,7 @@ namespace GDMENUCardManager
                     view.IsLiveGrouping = value;
                 }
                 RaisePropertyChanged();
+                UpdateOrderHint();
                 NotifyOrderCommands();
             }
         }

@@ -8,13 +8,36 @@ namespace GDMENUCardManager
 {
     public partial class MainWindow
     {
-        public bool CanApplyViewOrder => !IsBusy && !IsFilterActive && _appliedText == null &&
+        public bool CanApplyViewOrder => !IsBusy && !IsFilterActive && !HasTextFilter &&
             !HasFolderFilter && (HasViewSort || GroupByFolder) && Manager.ItemList.Count > 1;
+
+        private string ClearFiltersHint => HasTextFilter && HasFolderFilter ? "Clear the text and folder filters first."
+            : HasFolderFilter ? "Clear the folder filter first." : "Clear the text filter first.";
+
+        public string ApplyOrderHint => IsBusy ? "Wait for the current operation to finish."
+            : IsFilterActive ? ClearFiltersHint
+            : Manager.ItemList.Count < 2 ? "Load a list with at least two rows."
+            : !HasViewSort && !GroupByFolder ? "Sort a column or group by folder first."
+            : "Use the full view as the save order, including all collapsed groups. You can undo this before saving.";
+
+        public string SaveOrderHint => IsFilterActive ? ClearFiltersHint
+            : HasViewSort || GroupByFolder ? "Save uses the underlying list order. To save this view, use Apply View Order first."
+            : "Save changes and rebuild the menu in the current list order.";
+
+        private void UpdateOrderHint()
+        {
+            ViewSortHint.Text = HasViewSort
+                ? "  •  View only. Shift+click to add or cycle a sort key."
+                : GroupByFolder ? "  •  Grouping changes the view only."
+                : "  •  Click a header to sort the view.";
+        }
 
         private void NotifyOrderCommands()
         {
             RaisePropertyChanged(nameof(CanReorder));
             RaisePropertyChanged(nameof(CanApplyViewOrder));
+            RaisePropertyChanged(nameof(ApplyOrderHint));
+            RaisePropertyChanged(nameof(SaveOrderHint));
         }
 
         private void ApplyViewOrder_Click(object sender, RoutedEventArgs e) =>
@@ -42,10 +65,15 @@ namespace GDMENUCardManager
                 return;
 
             // A modal prompt pumps the dispatcher. Reject a stale snapshot.
-            if (!confirm() || !CanApplyViewOrder || dg1.Items.Filter != null ||
+            if (!confirm())
+                return;
+            if (!CanApplyViewOrder || dg1.Items.Filter != null ||
                 !Manager.ItemList.SequenceEqual(source, ReferenceEqualityComparer.Instance) ||
                 !dg1.Items.Cast<GdItem>().SequenceEqual(order, ReferenceEqualityComparer.Instance))
+            {
+                ViewSortHint.Text = "  •  The list changed. Review it and apply again.";
                 return;
+            }
 
             var selected = dg1.SelectedItems.Cast<GdItem>().ToArray();
             var menu = order.FirstOrDefault(i => i.SdNumber == 1) ?? order.FirstOrDefault(i => i.IsMenuItem);

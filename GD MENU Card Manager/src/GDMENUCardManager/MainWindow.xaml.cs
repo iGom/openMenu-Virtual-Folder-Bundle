@@ -397,8 +397,8 @@ namespace GDMENUCardManager
         {
             if (ButtonSort == null) return;
             ButtonSort.ToolTip = MenuKindSelected == MenuKind.openMenu
-                ? "Sort list by folder path + title"
-                : "Sort list by title";
+                ? "Change the save order by folder path and title, independently of header sorting."
+                : "Change the save order by title, independently of header sorting.";
         }
 
         private bool CommitGridEdit() =>
@@ -408,6 +408,7 @@ namespace GDMENUCardManager
         {
             _viewSort?.UpdatePositions(Manager.ItemList, e);
             RaisePropertyChanged(nameof(CanApplyViewOrder));
+            RaisePropertyChanged(nameof(ApplyOrderHint));
             updateTotalSize();
 
             if (e.Action == System.Collections.Specialized.NotifyCollectionChangedAction.Reset)
@@ -1361,9 +1362,11 @@ namespace GDMENUCardManager
         {
             if (IsBusy || IsFilterActive || !CommitGridEdit())
                 return;
-            var sortDescription = MenuKindSelected == MenuKind.openMenu
-                ? "Your disc images will be automatically sorted in alphanumeric order based on a combination of Folder and Title.\n\nDo you want to continue?"
-                : "Your disc images will be automatically sorted in alphanumeric order based on Title.\n\nDo you want to continue?";
+            var keys = MenuKindSelected == MenuKind.openMenu ? "folder path and title" : "title";
+            var sortDescription = $"Change the save order of all games by {keys}?";
+            if (HasViewSort || GroupByFolder)
+                sortDescription += "\n\nSort List uses its own order and keeps your view settings. " +
+                    "Use Reset View to see the new order before saving.";
             var result = MessageBox.Show(this,
                 sortDescription,
                 "Confirmation",

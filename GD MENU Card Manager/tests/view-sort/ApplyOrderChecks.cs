@@ -18,11 +18,16 @@ internal static partial class ViewSortChecks
         Extend(nameof(GdItem.Name));
         Expect(1, 4, 3, 5, 6, 2);
         Command("ApplyFilterToGrid", "AB");
-        Check(!button.IsEnabled, "Text filter allowed Apply");
+        Check(!button.IsEnabled && button.ToolTip is string textHint && textHint.Contains("text filter"),
+            "Text filter allowed Apply or lacked an explanation");
         Attempt(true);
         Command("ClearFilterFromGrid");
         Command("SetFolderFilter", new[] { "Arcade" }, true);
-        Check(!button.IsEnabled, "Folder filter allowed Apply");
+        Check(!button.IsEnabled && button.ToolTip is string folderHint && folderHint.Contains("folder filter"),
+            "Folder filter allowed Apply or lacked an explanation");
+        Command("ApplyFilterToGrid", "AB");
+        Check(window.SaveOrderHint == window.ApplyOrderHint && window.SaveOrderHint.Contains("text and folder"),
+            "Conflicting advice under both filters");
         Attempt(true);
         Command("ClearFilterFromGrid");
         window.IsBusy = true;
@@ -32,6 +37,8 @@ internal static partial class ViewSortChecks
 
         window.GroupByFolder = true;
         GroupFor(rows[1]).IsExpanded = false;
+        Check(window.SaveOrderHint.Contains("Apply View Order") && window.ApplyOrderHint.Contains("collapsed"),
+            "Missing view-only or collapsed group advice");
         Expect(1, 4, 2, 3, 5, 6);
         var applied = Rows();
         Select(rows[2]);
@@ -45,6 +52,9 @@ internal static partial class ViewSortChecks
             rows.Select(i => i.SdNumber).SequenceEqual(Enumerable.Range(1, 6)) &&
             rows[2].AlternativeFolders.SequenceEqual(new[] { "Arcade", "Favorites" }) &&
             Card.UndoManager.UndoCount == 1, "Apply changed identities, numbers, folders, selection or history");
+        Check(!window.SaveOrderHint.Contains("Apply View Order") && Card.UndoManager.UndoDescription == "Apply View Order",
+            "Stale save advice or missing action name");
+        Console.WriteLine("PASS S09-05 WPF command hints for active filters, grouped lists and applied order");
         Command("ResetView_Click", null, null);
         Check(Rows().SequenceEqual(applied), "Reset undid explicit source order");
         Command("ButtonUndo_Click", null, null);

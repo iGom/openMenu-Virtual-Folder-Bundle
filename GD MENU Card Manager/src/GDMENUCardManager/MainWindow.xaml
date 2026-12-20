@@ -253,7 +253,7 @@
                     <Button x:Name="ApplyOrderButton" Content="Apply View Order…" Padding="10,3" Margin="12,0,0,0"
                             Click="ApplyViewOrder_Click" IsEnabled="{Binding CanApplyViewOrder, Mode=OneWay}"
                             ToolTipService.ShowOnDisabled="True"
-                            ToolTip="Use the full sorted or grouped view as the save order. Clear both filters first."/>
+                            ToolTip="{Binding ApplyOrderHint}"/>
                     <Button Content="Reset View" Padding="10,3" Margin="12,0,0,0" Click="ResetView_Click"
                             ToolTip="Show the save order and clear search, filters and grouping. Keep all colors."/>
                 </WrapPanel>
@@ -579,10 +579,13 @@
                 </Button>
                 <CheckBox Grid.Column="4" x:Name="cbLockCheck" VerticalAlignment="Center" Margin="10 0" IsChecked="{Binding EnableLockCheck, Mode=TwoWay}" ToolTip="Check for locked files/folders before saving">File/Folder Lock Check</CheckBox>
                 <CheckBox Grid.Column="5" x:Name="cbFatSort" VerticalAlignment="Center" Margin="0 0 10 0" IsChecked="{Binding EnableFatSort, Mode=TwoWay}" ToolTip="Perform a FAT sort of the SD card after saving (not required by GDEMU, but keeps the root directory entries in numeric order)">FAT Sort</CheckBox>
-                <Button Grid.Column="6" Margin="10 0" Padding="0 10" Click="ButtonSaveChanges_Click" FontWeight="Bold" ToolTip="Save changes to SD card" IsEnabled="{Binding IsNotFilterActive, Mode=OneWay}">Save Changes</Button>
-                <Button Grid.Column="7" Margin="0 0 5 0" Padding="10 10" Click="ButtonUndo_Click" ToolTip="Undo last change"
+                <Button Grid.Column="6" Margin="10 0" Padding="0 10" Click="ButtonSaveChanges_Click" FontWeight="Bold"
+                        ToolTipService.ShowOnDisabled="True" ToolTip="{Binding SaveOrderHint}" IsEnabled="{Binding IsNotFilterActive, Mode=OneWay}">Save Changes</Button>
+                <Button Grid.Column="7" Margin="0 0 5 0" Padding="10 10" Click="ButtonUndo_Click" AutomationProperties.AcceleratorKey="Ctrl+Z"
+                        ToolTip="{Binding Manager.UndoManager.UndoDescription}"
                         IsEnabled="{Binding Manager.UndoManager.CanUndo, Mode=OneWay}">Undo</Button>
-                <Button Grid.Column="8" Margin="5 0 10 0" Padding="10 10" Click="ButtonRedo_Click" ToolTip="Redo last change"
+                <Button Grid.Column="8" Margin="5 0 10 0" Padding="10 10" Click="ButtonRedo_Click" AutomationProperties.AcceleratorKey="Ctrl+Y"
+                        ToolTip="{Binding Manager.UndoManager.RedoDescription}"
                         IsEnabled="{Binding Manager.UndoManager.CanRedo, Mode=OneWay}">Redo</Button>
                 <Button Grid.Column="9" Margin="10 0" Padding="10 10" ToolTip="Load info from files that are already on sd card" Click="ButtonPreload_Click" Visibility="Collapsed">Preload</Button>
                 <Button Grid.Column="10" Margin="10 0" Padding="10 10" Click="ButtonSort_Click" Visibility="Collapsed">Sort List</Button>
