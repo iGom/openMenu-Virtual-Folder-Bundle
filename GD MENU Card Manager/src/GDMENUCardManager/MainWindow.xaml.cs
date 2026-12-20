@@ -487,6 +487,32 @@ namespace GDMENUCardManager
             }
         }
 
+        private bool AskRetryDatabase(DiscDatabaseInUseException error) =>
+            new LockedFilesDialog(error.DatabasePath, error.Message) { Owner = this }.ShowDialog() == true;
+
+        private async Task<bool> LoadCardWithRetryAsync(Func<DiscDatabaseInUseException, bool> retry)
+        {
+            _activeColors.Clear();
+            GroupByFolder = false;
+            if (IsFilterActive)
+                ClearFilterFromGrid();
+            while (true)
+            {
+                try
+                {
+                    await Manager.LoadItemsFromCard();
+                    break;
+                }
+                catch (DiscDatabaseInUseException error)
+                {
+                    if (!retry(error))
+                        return false;
+                }
+            }
+            await RestoreItemColors();
+            return true;
+        }
+
         private async Task LoadItemsFromCard()
         {
             IsBusy = true;
@@ -502,30 +528,11 @@ namespace GDMENUCardManager
                     migrationApproved = migrationDialog.Proceed;
                 }
 
-                _activeColors.Clear();
-                GroupByFolder = false;
-                if (IsFilterActive)
-                    ClearFilterFromGrid();
-                while (true)
+                if (!await LoadCardWithRetryAsync(AskRetryDatabase))
                 {
-                    try
-                    {
-                        await Manager.LoadItemsFromCard();
-                        break;
-                    }
-                    catch (DiscDatabaseInUseException ex)
-                    {
-                        var inUseDialog = new LockedFilesDialog(ex.DatabasePath, ex.Message);
-                        inUseDialog.Owner = this;
-                        if (inUseDialog.ShowDialog() != true)
-                        {
-                            // Quit.
-                            Application.Current.Shutdown();
-                            return;
-                        }
-                    }
+                    Application.Current.Shutdown();
+                    return;
                 }
-                await RestoreItemColors();
 
                 if (migrationApproved)
                 {
