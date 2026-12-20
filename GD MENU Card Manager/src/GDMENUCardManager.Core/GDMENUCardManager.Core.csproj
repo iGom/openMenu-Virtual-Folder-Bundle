@@ -11,7 +11,8 @@
   </PropertyGroup>
 
   <PropertyGroup>
-    <TargetFrameworks>net6.0;net8.0</TargetFrameworks>
+    <!-- Avalonia still targets .NET 8 on some platforms. WPF uses the .NET 10 build. -->
+    <TargetFrameworks>net8.0;net10.0</TargetFrameworks>
     <OutputType>Library</OutputType>
     <IsPackable>False</IsPackable>
     <!-- Suppress NuGet vulnerability warnings -->
