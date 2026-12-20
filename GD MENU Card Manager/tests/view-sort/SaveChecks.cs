@@ -15,6 +15,7 @@ using GDMENUCardManager.Core.Interface;
 public class SavePrompts : DispatchProxy
 {
     public string Root { get; set; }
+    public bool Approve { get; set; } = true;
     public List<SaveProgress> Windows { get; } = new();
 
     protected override object Invoke(MethodInfo method, object[] args)
@@ -27,7 +28,7 @@ public class SavePrompts : DispatchProxy
         }
         if (method.Name == nameof(IDependencyManager.ShowYesNoDialog) && Root == Manager.sdPath &&
             (string)args[1] == $"Save changes to \"{Root}\" drive?")
-            return new ValueTask<bool>(true);
+            return new ValueTask<bool>(Approve);
         throw new InvalidOperationException($"Unexpected save prompt: {method.Name} {string.Join(" ", args)}");
     }
 }
@@ -93,6 +94,7 @@ internal static partial class ViewSortChecks
             Check(applied[0] != control[0] && applied[1] != control[1], "Apply missing from menu or disc list");
             Command("LoadViewPreferences", (object)null);
             Console.WriteLine("PASS S09-01 save progress, first menu item count and renumbered alternate folders");
+            Console.WriteLine("PASS S09-02 cancelled save keeps Undo, first menu invalidates pre-menu snapshots");
             Console.WriteLine("PASS S08-02 explicit order reaches Manager.Save, image markers, menu, list and saved colors");
 #endif
         }
@@ -176,14 +178,37 @@ internal static partial class ViewSortChecks
                     game.ProductNumber, "Apply renumbered or moved an image early");
         }
 #endif
-        var saving = Card.Save(Path.GetDirectoryName(path));
-        while (!saving.IsCompleted)
+        bool SaveOnce()
         {
+            string temp = Path.GetDirectoryName(path);
+            Task<bool> saving;
+#if WINDOWS
+            if (apply)
+                saving = (Task<bool>)typeof(MainWindow).GetMethod("SaveCardAsync", Private)
+                    .Invoke(window, new object[] { temp });
+            else
+#endif
+                saving = Card.Save(temp);
+            while (!saving.IsCompleted)
+            {
+                Pump();
+                Thread.Sleep(5);
+            }
             Pump();
-            Thread.Sleep(5);
+            return saving.GetAwaiter().GetResult();
         }
-        Check(saving.GetAwaiter().GetResult(), "Save was cancelled");
-        Pump();
+
+        if (apply)
+        {
+            prompts.Approve = false;
+            Check(!SaveOnce() && Card.UndoManager.CanUndo && Card.ItemList.SequenceEqual(expected) &&
+                !Directory.Exists(Path.Combine(path, "01")) && !File.Exists(Path.Combine(path, "DISCLIST.TXT")),
+                "Declining Save changed the card or dropped Apply history");
+            prompts.Approve = true;
+        }
+        Check(SaveOnce(), "Save was cancelled");
+        if (apply)
+            Check(!Card.UndoManager.CanUndo && !Card.UndoManager.CanRedo, "Stale history could remove SD 01");
         Check(prompts.Windows.Any(w => w.CompletedItems == games.Length) &&
             prompts.Windows.All(w => !w.IsVisible), "Incomplete save progress or leaked window");
         Check(Card.ItemList[0].IsMenuItem && Card.ItemList.Skip(1).SequenceEqual(expected), "Saved source order");
@@ -196,7 +221,8 @@ internal static partial class ViewSortChecks
 #if WINDOWS
         if (grouped)
         {
-            AwaitCommand("RefreshSavedColors");
+            if (!apply)
+                AwaitCommand("RefreshSavedColors");
             Command("LoadViewPreferences", settings);
             AwaitCommand("RestoreItemColors");
             var color = typeof(MainWindow).GetMethod("ManualColor", Private);

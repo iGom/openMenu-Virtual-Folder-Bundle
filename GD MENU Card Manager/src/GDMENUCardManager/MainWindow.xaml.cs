@@ -805,11 +805,8 @@ namespace GDMENUCardManager
                     }
                 }
 
-                if (await Manager.Save(TempFolder))
-                {
-                    await RefreshSavedColors();
+                if (await SaveCardAsync(TempFolder))
                     MessageBox.Show(this, "Done!", "Information", MessageBoxButton.OK, MessageBoxImage.None);
-                }
             }
             catch (Exception ex)
             {
@@ -820,6 +817,25 @@ namespace GDMENUCardManager
                 IsBusy = false;
                 updateTotalSize();
             }
+        }
+
+        private async Task<bool> SaveCardAsync(string tempFolder)
+        {
+            var before = Manager.ItemList.ToArray();
+            try
+            {
+                if (!await Manager.Save(tempFolder))
+                    return false;
+            }
+            finally
+            {
+                // First save (or recovery) can insert SD 01. Replaying older snapshots
+                // would drop the menu, and older index-based edits would target other rows.
+                if (!Manager.ItemList.SequenceEqual(before, ReferenceEqualityComparer.Instance))
+                    Manager.UndoManager.Clear();
+            }
+            await RefreshSavedColors();
+            return true;
         }
 
         private bool HasMultiDiscItemsWithoutSerial()
