@@ -505,7 +505,25 @@ namespace GDMENUCardManager
                 GroupByFolder = false;
                 if (IsFilterActive)
                     ClearFilterFromGrid();
-                await Manager.LoadItemsFromCard();
+                while (true)
+                {
+                    try
+                    {
+                        await Manager.LoadItemsFromCard();
+                        break;
+                    }
+                    catch (DiscDatabaseInUseException ex)
+                    {
+                        var inUseDialog = new LockedFilesDialog(ex.DatabasePath, ex.Message);
+                        inUseDialog.Owner = this;
+                        if (inUseDialog.ShowDialog() != true)
+                        {
+                            // Quit.
+                            Application.Current.Shutdown();
+                            return;
+                        }
+                    }
+                }
                 await RestoreItemColors();
 
                 if (migrationApproved)
