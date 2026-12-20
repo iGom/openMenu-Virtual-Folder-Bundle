@@ -62,7 +62,7 @@ namespace DiscUtils.Gdrom
                 }
                 bootBin = GetBootBin(ipfs);
                 ipfs.Seek(0, SeekOrigin.Begin);
-                ipfs.Read(ipbinData, 0, ipbinData.Length);
+                ipfs.ReadExactly(ipbinData);
             }
             List<DiscTrack> retval = new List<DiscTrack>();
             if (cdda != null && cdda.Count > 0)
@@ -615,7 +615,7 @@ namespace DiscUtils.Gdrom
         {
             byte[] name = new byte[16];
             ipfs.Seek(0x60, SeekOrigin.Begin);
-            ipfs.Read(name, 0, name.Length);
+            ipfs.ReadExactly(name);
             return System.Text.Encoding.ASCII.GetString(name).Trim();
         }
 

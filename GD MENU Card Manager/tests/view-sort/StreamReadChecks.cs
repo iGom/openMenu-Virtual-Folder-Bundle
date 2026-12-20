@@ -3,6 +3,7 @@ using System;
 using System.IO;
 using Aaru.DiscImages;
 using Aaru.Filters;
+using DiscUtils;
 
 internal static partial class ViewSortChecks
 {
@@ -15,6 +16,26 @@ internal static partial class ViewSortChecks
             base.Read(buffer, offset, Math.Min(count, 3));
 
         public override int Read(Span<byte> buffer) => base.Read(buffer[..Math.Min(buffer.Length, 3)]);
+    }
+
+    private static void CheckBlockReads()
+    {
+        byte[] bytes = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16 };
+        using var storage = new ShortReadStream(bytes);
+        using var sparse = SparseStream.FromStream(storage, Ownership.None);
+        var type = typeof(SparseStream).Assembly.GetType("DiscUtils.AligningStream", throwOnError: true);
+        using var blocks = (Stream)Activator.CreateInstance(type, sparse, Ownership.None, 8);
+        blocks.Position = 5;
+        Check(blocks.ReadByte() == 6, "Split block read");
+        blocks.Position = 2;
+        blocks.WriteByte(20);
+        Check(bytes.AsSpan(0, 8).SequenceEqual(new byte[] { 1, 2, 20, 4, 5, 6, 7, 8 }), "Adjacent data changed");
+
+        storage.SetLength(10);
+        blocks.Position = 9;
+        blocks.WriteByte(30);
+        Check(bytes.AsSpan(8).SequenceEqual(new byte[] { 9, 30, 0, 0, 0, 0, 0, 0 }), "Stale block tail");
+        Console.WriteLine("PASS NET10-05 split block reads, unaligned updates and end-of-stream padding");
     }
 
     private static void CheckDescriptorReads()

@@ -75,7 +75,9 @@ namespace DiscUtils
             byte[] tempBuffer = new byte[endPos - startPos];
 
             WrappedStream.Position = startPos;
-            int read = WrappedStream.Read(tempBuffer, 0, tempBuffer.Length);
+            int read = WrappedStream.ReadAtLeast(tempBuffer, tempBuffer.Length, throwOnEndOfStream: false);
+            if (read <= startOffset)
+                return 0;
             int available = Math.Min(count, read - startOffset);
 
             Array.Copy(tempBuffer, startOffset, buffer, offset, available);
@@ -123,6 +125,15 @@ namespace DiscUtils
                 count);
         }
 
+        private void ReadBlockForUpdate(long position)
+        {
+            // Preserve every existing byte. Only the part extending past EOF is zero-filled.
+            int existing = (int)Math.Clamp(WrappedStream.Length - position, 0, _blockSize);
+            WrappedStream.Position = position;
+            WrappedStream.ReadExactly(_alignmentBuffer, 0, existing);
+            Array.Clear(_alignmentBuffer, existing, _blockSize - existing);
+        }
+
         private void DoOperation(ModifyStream modifyStream, ModifyBuffer modifyBuffer, int count)
         {
             int startOffset = (int)(_position % _blockSize);
@@ -139,8 +150,7 @@ namespace DiscUtils
 
             if (startOffset != 0)
             {
-                WrappedStream.Position = alignedPos;
-                WrappedStream.Read(_alignmentBuffer, 0, _blockSize);
+                ReadBlockForUpdate(alignedPos);
 
                 modifyBuffer(_alignmentBuffer, startOffset, 0, Math.Min(count, _blockSize - startOffset));
 
@@ -169,8 +179,7 @@ namespace DiscUtils
                 return;
             }
 
-            WrappedStream.Position = alignedPos;
-            WrappedStream.Read(_alignmentBuffer, 0, _blockSize);
+            ReadBlockForUpdate(alignedPos);
 
             modifyBuffer(_alignmentBuffer, 0, (int)(alignedPos - _position), (int)Math.Min(count - (alignedPos - _position), unalignedEnd - alignedPos));
 

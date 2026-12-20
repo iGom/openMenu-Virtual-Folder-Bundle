@@ -1258,7 +1258,7 @@ namespace GDMENUCardManager.Core
                 using var fs = new FileStream(dataFilePath, FileMode.Open, FileAccess.Read, FileShare.Read);
 
                 var syncCheck = new byte[12];
-                fs.Read(syncCheck, 0, 12);
+                fs.ReadExactly(syncCheck);
                 bool isRawSector = syncCheck[0] == 0x00 && syncCheck[1] == 0xFF && syncCheck[2] == 0xFF &&
                                    syncCheck[10] == 0xFF && syncCheck[11] == 0x00;
 
@@ -1281,8 +1281,7 @@ namespace GDMENUCardManager.Core
                 // PVD is at sector 16, root directory record at PVD offset 156
                 var pvdData = new byte[2048];
                 fs.Position = (long)16 * sectorSize + dataOffset;
-                if (fs.Read(pvdData, 0, 2048) < 2048)
-                    return null;
+                fs.ReadExactly(pvdData);
 
                 // Verify PVD
                 if (pvdData[0] != 1 || pvdData[1] != 'C' || pvdData[2] != 'D' ||
@@ -1298,7 +1297,7 @@ namespace GDMENUCardManager.Core
                 for (int s = 0; s < rootSectors; s++)
                 {
                     fs.Position = (long)(rootSector + s) * sectorSize + dataOffset;
-                    fs.Read(rootData, s * 2048, 2048);
+                    fs.ReadExactly(rootData, s * 2048, 2048);
                 }
 
                 // Find SYSTEM.CNF in the root directory
@@ -1329,7 +1328,7 @@ namespace GDMENUCardManager.Core
 
                             var fileData = new byte[fileLength];
                             fs.Position = (long)fileSector * sectorSize + dataOffset;
-                            fs.Read(fileData, 0, fileLength);
+                            fs.ReadExactly(fileData);
 
                             // first line: "BOOT = cdrom:\SLPS_010.91;1"
                             string firstLine;
@@ -1439,7 +1438,8 @@ namespace GDMENUCardManager.Core
                 fs.Seek(headerOffset, SeekOrigin.Begin);
 
                 byte[] buffer = new byte[512];
-                fs.Read(buffer, 0, buffer.Length);
+                if (fs.ReadAtLeast(buffer, buffer.Length, throwOnEndOfStream: false) != buffer.Length)
+                    return null;
                 return GetIpData(buffer);
             }
         }
