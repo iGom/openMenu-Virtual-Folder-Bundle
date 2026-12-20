@@ -15,13 +15,52 @@ using GDMENUCardManager.Core.Interface;
 public class SavePrompts : DispatchProxy
 {
     public string Root { get; set; }
+    public List<SaveProgress> Windows { get; } = new();
 
     protected override object Invoke(MethodInfo method, object[] args)
     {
+        if (method.Name == nameof(IDependencyManager.CreateAndShowProgressWindow) && Root == Manager.sdPath)
+        {
+            var progress = new SaveProgress();
+            Windows.Add(progress);
+            return progress;
+        }
         if (method.Name == nameof(IDependencyManager.ShowYesNoDialog) && Root == Manager.sdPath &&
             (string)args[1] == $"Save changes to \"{Root}\" drive?")
             return new ValueTask<bool>(true);
         throw new InvalidOperationException($"Unexpected save prompt: {method.Name} {string.Join(" ", args)}");
+    }
+}
+
+// The 1.7.3 save path waits for a progress window even when there are no imports.
+public sealed class SaveProgress : IProgressWindow
+{
+    private bool _canClose;
+    private int _processed;
+
+    public bool IsInitialized => true;
+    public bool IsVisible { get; private set; } = true;
+    public int TotalItems { get; set; }
+    public string TextContent { get; set; }
+    public bool IsIndeterminate { get; set; }
+    public int CompletedItems { get; private set; }
+    public int ProcessedItems
+    {
+        get => _processed;
+        set
+        {
+            _processed = value;
+            if (!IsIndeterminate && value == TotalItems && value > 0)
+                CompletedItems = value;
+        }
+    }
+
+    public void AllowClose() => _canClose = true;
+    public void Close()
+    {
+        if (!_canClose || !IsVisible)
+            throw new InvalidOperationException("Unexpected progress window close");
+        IsVisible = false;
     }
 }
 
@@ -53,6 +92,7 @@ internal static partial class ViewSortChecks
             var applied = SaveCopy(Path.Combine(root, "applied"), true, true, true);
             Check(applied[0] != control[0] && applied[1] != control[1], "Apply missing from menu or disc list");
             Command("LoadViewPreferences", (object)null);
+            Console.WriteLine("PASS S09-01 save progress, first menu item count and renumbered alternate folders");
             Console.WriteLine("PASS S08-02 explicit order reaches Manager.Save, image markers, menu, list and saved colors");
 #endif
         }
@@ -70,7 +110,9 @@ internal static partial class ViewSortChecks
     {
         Directory.CreateDirectory(path);
         Manager.sdPath = path;
-        ((SavePrompts)Helper.DependencyManager).Root = path;
+        var prompts = (SavePrompts)Helper.DependencyManager;
+        prompts.Root = path;
+        prompts.Windows.Clear();
         File.WriteAllText(Path.Combine(path, "GDEMU.INI"), "image_tests = 0");
         Card.ItemList.Clear();
         Card.UndoManager.Clear();
@@ -82,6 +124,7 @@ internal static partial class ViewSortChecks
             Game(10, "Alpha", "RPG", "AA10", "1/1", 4, "U"),
             Game(100, "Bravo", "Arcade", "BB40", "1/2", 4, "E")
         };
+        games[2].AlternativeFolders = new() { "Favorites", @"Action\Arcade" };
         foreach (var game in games)
         {
             game.FullFolderPath = Path.Combine(path, game.SdNumber.ToString("00"));
@@ -141,6 +184,8 @@ internal static partial class ViewSortChecks
         }
         Check(saving.GetAwaiter().GetResult(), "Save was cancelled");
         Pump();
+        Check(prompts.Windows.Any(w => w.CompletedItems == games.Length) &&
+            prompts.Windows.All(w => !w.IsVisible), "Incomplete save progress or leaked window");
         Check(Card.ItemList[0].IsMenuItem && Card.ItemList.Skip(1).SequenceEqual(expected), "Saved source order");
         Check(Card.ItemList.Select(x => x.SdNumber).SequenceEqual(new[] { 1, 2, 3, 4 }), "Saved SD numbers");
         if (sorted && !apply)
@@ -160,6 +205,8 @@ internal static partial class ViewSortChecks
         }
 #endif
         var menu = File.ReadAllText(Path.Combine(path, "MENU_DEBUG.TXT"));
+        Check(File.ReadLines(Path.Combine(path, "MENU_DEBUG.TXT")).Contains("num_items=4"),
+            "First menu count should include SD 01");
         var result = new List<string> { menu, File.ReadAllText(Path.Combine(path, "DISCLIST.TXT")) };
         if (apply)
         {
@@ -183,6 +230,17 @@ internal static partial class ViewSortChecks
             foreach (string file in new[] { "disc.cdi", "name.txt", "serial.txt", "disc.txt", "folder.txt" })
                 result.Add(File.ReadAllText(Path.Combine(path, number, file)));
             Check(result[^5] == game.ProductNumber, $"Wrong image marker in {number}");
+            if (game == games[2])
+            {
+                Check(game.AlternativeFolders.SequenceEqual(new[] { "Favorites", @"Action\Arcade" }),
+                    "Reordering changed alternate folders");
+                for (int alt = 0; alt < game.AlternativeFolders.Count; alt++)
+                {
+                    string value = File.ReadAllText(Path.Combine(path, number, Constants.FolderAltTextFiles[alt])).Trim();
+                    Check(value == game.AlternativeFolders[alt] && menu.Contains($"{number}.folder_alt{alt + 1}={value}"),
+                        $"Wrong alternate folder for {number}");
+                }
+            }
         }
         return result;
     }
