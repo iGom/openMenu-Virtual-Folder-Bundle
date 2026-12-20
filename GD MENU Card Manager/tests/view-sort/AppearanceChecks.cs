@@ -29,6 +29,13 @@ internal static partial class ViewSortChecks
     {
         var root = Path.Combine(Path.GetTempPath(), "appearance-" + Guid.NewGuid().ToString("N"));
         var settings = Path.Combine(root, "view.json");
+        var about = new AboutWindow();
+        Check(window.Title.Contains(about.CurrentVersion) && window.Title.Contains("View Sorting & Colors") &&
+            about.MaxHeight <= SystemParameters.WorkArea.Height, "WPF build identity or About window height");
+        Check(!new UpdateAvailableDialog("test", "test").UserWantsUpdate &&
+            new ManualUpdateDialog("test", "test", ManualUpdateReason.UnsupportedPlatform).LatestTag == "test",
+            "Update notices");
+        Console.WriteLine("PASS S09-07 WPF build identification, About and both update dialogs");
         var rows = FolderSample();
         var game = rows[1];
         try

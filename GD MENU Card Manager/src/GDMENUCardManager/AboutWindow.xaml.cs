@@ -55,6 +55,7 @@ namespace GDMENUCardManager
         public AboutWindow()
         {
             InitializeComponent();
+            MaxHeight = SystemParameters.WorkArea.Height;
             DataContext = this;
             this.PreviewKeyDown += AboutWindow_PreviewKeyDown;
         }

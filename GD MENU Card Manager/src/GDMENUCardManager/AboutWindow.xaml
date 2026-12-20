@@ -6,15 +6,35 @@
         xmlns:local="clr-namespace:GDMENUCardManager"
         mc:Ignorable="d"
         Title="About" SizeToContent="Height" Width="680" ResizeMode="NoResize" WindowStartupLocation="CenterOwner">
-    <Grid Margin="15">
-        <StackPanel>
-            <!-- Header -->
-            <TextBlock FontWeight="Bold" FontSize="16">GD MENU Card Manager - by Sonik (ateam version)</TextBlock>
-            <TextBlock Margin="0,2,0,0">A tool to manage a GDEMU SD card and its contents</TextBlock>
-            <TextBlock Margin="0,8,0,0">
-                <Hyperlink RequestNavigate="Hyperlink_RequestNavigate" NavigateUri="https://github.com/DerekPascarella/openMenu-Virtual-Folder-Bundle">https://github.com/DerekPascarella/openMenu-Virtual-Folder-Bundle</Hyperlink>
-            </TextBlock>
+    <Grid>
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="15">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Content="Check for Updates" Click="CheckForUpdatesButton_Click"
+                        VerticalAlignment="Top" Height="28" Padding="12 0" Margin="10,0,0,0"
+                        ToolTip="Check for upstream releases. Installing one may replace the view features in this build."/>
+                <StackPanel>
+                    <TextBlock FontWeight="Bold" FontSize="16" TextWrapping="Wrap">GD MENU Card Manager <Run Text="{Binding CurrentVersion, Mode=OneWay}"/></TextBlock>
+                    <TextBlock Margin="0,3,0,0" TextWrapping="Wrap">
+                        By Sonik · <Hyperlink RequestNavigate="Hyperlink_RequestNavigate" NavigateUri="https://github.com/DerekPascarella/openMenu-Virtual-Folder-Bundle">ateam version</Hyperlink>
+                        · <Hyperlink RequestNavigate="Hyperlink_RequestNavigate" NavigateUri="https://github.com/iGom/openMenu-Virtual-Folder-Bundle/tree/stage/01a-wpf-view-sort">View Sorting &amp; Colors (WPF)</Hyperlink>
+                    </TextBlock>
+                </StackPanel>
+            </DockPanel>
 
+            <Separator Margin="0,12"/>
+            <TextBlock FontWeight="Bold">View and save order</TextBlock>
+            <TextBlock TextWrapping="Wrap" Margin="0,4,0,0">
+                Click a column header to cycle through ascending, descending and unsorted. Shift+click adds another key.
+                <Bold>Reset View</Bold> clears filters, groups and sorting to show the current save order.
+            </TextBlock>
+            <TextBlock TextWrapping="Wrap" Margin="0,4,0,0">
+                To keep the displayed order, clear both filters and choose <Bold>Apply View Order</Bold>.
+                This includes collapsed groups. Use Ctrl+Z to undo before <Bold>Save Changes</Bold> renumbers the SD folders.
+            </TextBlock>
+            <TextBlock TextWrapping="Wrap" Margin="0,4,0,0">
+                <Bold>Appearance</Bold> changes the theme. In openMenu, right-click a game to color it, its folder or the selection.
+            </TextBlock>
             <Separator Margin="0,12"/>
 
             <!-- Two-column content -->
@@ -93,8 +113,8 @@
                         <TextBlock Grid.Row="1" Grid.Column="1">[-] or Delete key</TextBlock>
                         <TextBlock Grid.Row="2" Grid.Column="0" FontWeight="SemiBold">Reorder</TextBlock>
                         <TextBlock Grid.Row="2" Grid.Column="1">Drag and drop or up/down buttons</TextBlock>
-                        <TextBlock Grid.Row="3" Grid.Column="0" FontWeight="SemiBold">Sort</TextBlock>
-                        <TextBlock Grid.Row="3" Grid.Column="1">[Sort List] button</TextBlock>
+                        <TextBlock Grid.Row="3" Grid.Column="0" FontWeight="SemiBold">Sort List</TextBlock>
+                        <TextBlock Grid.Row="3" Grid.Column="1" TextWrapping="Wrap">Order by folder and title in openMenu, or title in gdMenu</TextBlock>
                     </Grid>
 
                     <Separator Margin="0,12"/>
@@ -221,11 +241,6 @@
             <TextBlock FontWeight="Bold" TextWrapping="Wrap">Credits</TextBlock>
             <TextBlock Margin="0,4,0,0" TextWrapping="Wrap">GDEMU - Deunan; gdMenu - neuroacid; openMenu - mrneo240; GdiBuilder - Paul Kratt; GdiShrink - FamilyGuy; Aaru - Natalia Portillo; PuyoTools - Nick Woronekin; Redump2CDI - darc; gdidrop - feyris-tan; libchdr - Romain Tisserand; ImageSharp - SixLabors; ClosedXML - Jan Havlíček; 7z - Igor Pavlov; SevenZipSharp - Joel Ahlgren</TextBlock>
         </StackPanel>
-
-        <!-- Check for Updates button (top-right, rendered after StackPanel so it's on top for clicks) -->
-        <Button Content="Check for Updates" Click="CheckForUpdatesButton_Click"
-                HorizontalAlignment="Right" VerticalAlignment="Top"
-                Height="28" Padding="12 0"
-                ToolTip="Check GitHub for a newer version of openMenu Virtual Folder Bundle"/>
+        </ScrollViewer>
     </Grid>
 </Window>

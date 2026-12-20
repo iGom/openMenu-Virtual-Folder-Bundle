@@ -17,7 +17,9 @@
         <StackPanel Grid.Row="0">
             <TextBlock x:Name="ReasonText" TextWrapping="Wrap" Margin="0 0 0 10"/>
 
-            <TextBlock TextWrapping="Wrap" Margin="0 0 0 10" Text="To upgrade, download the release package from the GitHub repository:"/>
+            <TextBlock FontWeight="SemiBold" TextWrapping="Wrap" Margin="0 0 0 10"
+                       Text="The upstream package may omit View Sorting &amp; Colors. Keep a copy of this WPF build if you need those features."/>
+            <TextBlock TextWrapping="Wrap" Margin="0 0 0 10" Text="Download the release package from GitHub to upgrade."/>
 
             <TextBlock Margin="0 0 0 0">
                 <Hyperlink RequestNavigate="ReleasesLink_RequestNavigate" NavigateUri="https://github.com/DerekPascarella/openMenu-Virtual-Folder-Bundle/releases" ToolTip="Open the releases page in your web browser">https://github.com/DerekPascarella/openMenu-Virtual-Folder-Bundle/releases</Hyperlink>

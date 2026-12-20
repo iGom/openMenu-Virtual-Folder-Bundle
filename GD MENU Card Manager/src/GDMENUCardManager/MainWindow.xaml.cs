@@ -345,7 +345,7 @@ namespace GDMENUCardManager
             // Update repo override (for testing)
             UpdateManager.RepoOverride = ConfigurationManager.AppSettings["UpdateRepoOverride"];
 
-            Title = "GD MENU Card Manager " + Constants.Version;
+            Title = $"GD MENU Card Manager {Constants.Version} — View Sorting & Colors";
 
             // Restore window position and size from config
             RestoreWindowBounds();

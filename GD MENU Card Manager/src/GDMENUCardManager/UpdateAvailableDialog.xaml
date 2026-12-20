@@ -23,6 +23,8 @@
                 <Hyperlink RequestNavigate="Changelog_RequestNavigate" NavigateUri="https://github.com/DerekPascarella/openMenu-Virtual-Folder-Bundle?tab=readme-ov-file#changelog" ToolTip="Open the changelog in your web browser">View Changelog</Hyperlink>
             </TextBlock>
 
+            <TextBlock FontWeight="SemiBold" TextWrapping="Wrap" Margin="0 0 0 10"
+                       Text="Installing this update replaces the current WPF build. The upstream package may omit View Sorting &amp; Colors."/>
             <TextBlock TextWrapping="Wrap" Text="Would you like to update now? An update wizard will walk you through options to preserve your current assets."/>
         </StackPanel>
 
